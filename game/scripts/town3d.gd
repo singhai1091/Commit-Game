@@ -165,7 +165,7 @@ func _environment() -> void:
 	e.adjustment_contrast = 1.06
 	e.fog_enabled = true
 	e.fog_light_color = Color("c8dcef")
-	e.fog_density = 0.0012
+	e.fog_density = 0.0005
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -177,47 +177,99 @@ func _environment() -> void:
 	add_child(sun)
 
 
+const KK := 4.8              # KayKit scale: one 2-unit tile becomes 9.6 m
+const TILE := 9.6
+const ROADS := [-5, 0, 5]   # road rows/columns in tile units
+const LANDMARKS := [[12, 32, -28, -12], [-33, -15, -32, -14], [-19, -9, -17, -9], [15, 37, 19, 37], [-45, -11, 15, 37]]
+
+
+func _kk(name: String, pos: Vector3, rot_y := 0.0, scl := KK) -> Node3D:
+	var n := _model("res://assets/3d/city/%s.gltf" % name, pos, scl, rot_y)
+	if name == "base" or name.begins_with("road_"):
+		n.scale.y = 0.4   # keep ground tiles thin so you walk on them, not into them
+	return n
+
+
+func _free_tile(cx: float, cz: float) -> bool:
+	for r in LANDMARKS:
+		if cx + 4.8 > r[0] and cx - 4.8 < r[1] and cz + 4.8 > r[2] and cz - 4.8 < r[3]:
+			return false
+	return true
+
+
 func _build_city() -> void:
-	# ground, roads, sidewalks
-	_box(Vector3(240, 1, 240), Vector3(0, -0.5, 0), "6f9a4f")
-	_box(Vector3(240, 0.05, ROAD_W), Vector3(0, 0.02, 0), "3b3f47", false)
-	_box(Vector3(ROAD_W, 0.05, 240), Vector3(0, 0.02, 0), "3b3f47", false)
-	for i in range(-118, 120, 6):
-		if absf(i) > 8:
-			_box(Vector3(2.4, 0.06, 0.2), Vector3(i, 0.04, 0), "f2f2f2", false)
-			_box(Vector3(0.2, 0.06, 2.4), Vector3(0, 0.04, i), "f2f2f2", false)
-	for z in [-8.0, 8.0]:
-		for side in [-1, 1]:
-			_box(Vector3(115, 0.14, 6), Vector3(side * (5.0 + 57.5), 0.07, z), "a7a196", false)
-	for x in [-8.0, 8.0]:
-		for side in [-1, 1]:
-			_box(Vector3(6, 0.14, 115), Vector3(x, 0.07, side * (5.0 + 57.5)), "a7a196", false)
-	# zebra crossings
-	for k in range(-4, 5):
-		_box(Vector3(0.6, 0.06, 3.2), Vector3(k * 1.1, 0.05, 7.0), "f2f2f2", false)
-		_box(Vector3(3.2, 0.06, 0.6), Vector3(7.0, 0.05, k * 1.1), "f2f2f2", false)
+	_box(Vector3(260, 1, 260), Vector3(0, -0.5, 0), "6f9a4f")
+	var n := 6
+	var buildings := ["building_A", "building_B", "building_C", "building_D", "building_E", "building_F", "building_G", "building_H"]
+	var k := 0
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var pos := Vector3(i * TILE, 0, j * TILE)
+			var road_i := ROADS.has(i)
+			var road_j := ROADS.has(j)
+			if road_i and road_j:
+				_kk("road_junction", pos)
+			elif road_i:
+				# road runs along Z at this column
+				var cross := ROADS.has(j - 1) or ROADS.has(j + 1)
+				_kk("road_straight_crossing" if cross else "road_straight", pos, 0.0)
+			elif road_j:
+				var cross2 := ROADS.has(i - 1) or ROADS.has(i + 1)
+				_kk("road_straight_crossing" if cross2 else "road_straight", pos, PI / 2.0)
+			else:
+				var on_turf := pos.x > -45 and pos.x < -11 and pos.z > 15 and pos.z < 37
+				if not on_turf:
+					_kk("base", pos)
+				if not _free_tile(pos.x, pos.z):
+					continue
+				# face the nearest road
+				var face := 0.0
+				if ROADS.has(j + 1):
+					face = 0.0
+				elif ROADS.has(j - 1):
+					face = PI
+				elif ROADS.has(i + 1):
+					face = PI / 2.0
+				elif ROADS.has(i - 1):
+					face = -PI / 2.0
+				var b: String = buildings[(k * 5 + i * 3 + j * 7 + 100) % buildings.size()]
+				k += 1
+				_kk(b + "_withoutBase", pos, face)
+				var sb := StaticBody3D.new()
+				var cs := CollisionShape3D.new()
+				var sh := BoxShape3D.new()
+				sh.size = Vector3(TILE - 1.0, 18, TILE - 1.0)
+				cs.shape = sh
+				cs.position = Vector3(0, 9, 0)
+				sb.add_child(cs)
+				sb.position = pos
+				add_child(sb)
+				if (i + j) % 3 == 0:
+					_kk("watertower", pos + Vector3(1.5, 14.6 if b in ["building_D", "building_H", "building_G"] else 8.0, 1.5))
+	# street furniture along the roads
+	for r in ROADS:
+		for t in range(-n, n + 1):
+			if ROADS.has(t):
+				continue
+			var along := t * TILE
+			if t % 2 == 0:
+				_kk("streetlight", Vector3(along, 0.1, r * TILE + 4.3), PI)
+				_kk("streetlight", Vector3(r * TILE - 4.3, 0.1, along), PI / 2.0)
+			elif t % 3 == 0:
+				_kk("firehydrant", Vector3(along + 2.0, 0.1, r * TILE - 4.2))
+				_kk("trash_A", Vector3(r * TILE + 4.2, 0.1, along - 2.0))
+			else:
+				_kk("bush", Vector3(along, 0.1, r * TILE - 4.4))
+	for ri in ROADS:
+		for rj in ROADS:
+			_kk("trafficlight_A", Vector3(ri * TILE + 4.4, 0.1, rj * TILE + 4.4), PI)
+			_kk("trafficlight_A", Vector3(ri * TILE - 4.4, 0.1, rj * TILE - 4.4), 0.0)
 	# landmarks
 	_restaurant(Vector3(22, 0, -20))
-	_pg(Vector3(-24, 0, -24))
+	_pg(Vector3(-24, 0, -23))
 	_chai_stall(Vector3(-14, 0, -13))
 	_office(Vector3(26, 0, 28))
 	_turf(Vector3(-28, 0, 26))
-	# filler buildings around the block edges
-	var colors := ["e3a96b", "d9d4c7", "c2786a", "a3b8c9", "e6c78f", "b9c4a0", "d4a5a5"]
-	var spots := [[50, -22, 14, 12, 18], [50, 22, 12, 14, 24], [-55, -24, 14, 12, 15], [-58, 24, 12, 16, 12], [20, -48, 16, 10, 21], [-22, -52, 14, 10, 27], [22, 56, 12, 12, 16], [-24, 58, 16, 10, 20], [42, -42, 10, 10, 30], [-44, -46, 10, 12, 9]]
-	for i in spots.size():
-		var s: Array = spots[i]
-		_tower(Vector3(s[0], 0, s[1]), Vector3(s[2], s[4], s[3]), colors[i % colors.size()])
-	# trees and street lights along the sidewalks
-	var tree_files := ["tree_default.glb", "tree_oak.glb", "tree_fat.glb", "tree_detailed.glb"]
-	for i in range(-100, 101, 12):
-		if absf(i) < 14:
-			continue
-		for z in [-10.0, 10.0]:
-			if (i + int(z)) % 24 == 0:
-				_model("res://assets/3d/nature/" + tree_files[absi(i / 12) % 4], Vector3(i, 0.3, z * 1.05), 3.2)
-			else:
-				_lamp(Vector3(i, 0.3, z * 0.98))
 
 
 func _tower(pos: Vector3, size: Vector3, color: String) -> void:
@@ -262,7 +314,7 @@ func _restaurant(o: Vector3) -> void:
 	var d := 12.0
 	var h := 4.2
 	var wall := "c2483d"
-	_box(Vector3(w, 0.1, d), o + Vector3(0, 0.05, 0), "d9c7a8", false)
+	_box(Vector3(w, 0.14, d), o + Vector3(0, 0.07, 0), "d9c7a8", false)
 	_box(Vector3(w, h, 0.3), o + Vector3(0, h / 2.0, -d / 2.0), wall)
 	_box(Vector3(0.3, h, d), o + Vector3(-w / 2.0, h / 2.0, 0), wall)
 	_box(Vector3(0.3, h, d), o + Vector3(w / 2.0, h / 2.0, 0), wall)
@@ -343,10 +395,10 @@ func _office(o: Vector3) -> void:
 func _turf(o: Vector3) -> void:
 	var w := 30.0
 	var d := 18.0
-	_box(Vector3(w, 0.12, d), o + Vector3(0, 0.06, 0), "2f7a38", false)
+	_box(Vector3(w, 0.16, d), o + Vector3(0, 0.08, 0), "2f7a38", false)
 	for i in 6:
-		_box(Vector3(w / 6.0, 0.13, d), o + Vector3(-w / 2.0 + w / 12.0 + i * w / 6.0, 0.065, 0), "38883f" if i % 2 == 0 else "2f7a38", false)
-	_box(Vector3(0.15, 0.14, d), o + Vector3(0, 0.08, 0), "f2f2f2", false)
+		_box(Vector3(w / 6.0, 0.13, d), o + Vector3(-w / 2.0 + w / 12.0 + i * w / 6.0, 0.09, 0), "38883f" if i % 2 == 0 else "2f7a38", false)
+	_box(Vector3(0.15, 0.18, d), o + Vector3(0, 0.1, 0), "f2f2f2", false)
 	# goal at the far end (−X), net fence all around with a gap to walk in
 	_box(Vector3(0.2, 2.2, 0.2), o + Vector3(-w / 2.0 + 0.6, 1.1, -2.5), "f2f2f2")
 	_box(Vector3(0.2, 2.2, 0.2), o + Vector3(-w / 2.0 + 0.6, 1.1, 2.5), "f2f2f2")
@@ -456,9 +508,9 @@ func _spawn_people() -> void:
 		{"id": "rohan", "name": "Rohan", "skin": "skin_adventurer.png", "pos": Vector3(-41, 0.15, 26), "face": PI / 2.0},
 		{"id": "meera", "name": "Meera", "skin": "skin_woman.png", "pos": Vector3(23, 0.3, 19.5), "face": 0.0},
 		{"id": "waiter", "name": "Waiter", "skin": "skin_man.png", "pos": Vector3(20, 0.1, -16), "face": 0.0},
-		{"id": "walker1", "name": "", "skin": "skin_womanAlternative.png", "pos": Vector3(-40, 0.3, 9), "walk": Vector3(1, 0, 0)},
-		{"id": "walker2", "name": "", "skin": "skin_man.png", "pos": Vector3(30, 0.3, -9), "walk": Vector3(-1, 0, 0)},
-		{"id": "walker3", "name": "", "skin": "skin_woman.png", "pos": Vector3(9, 0.3, 40), "walk": Vector3(0, 0, -1)},
+		{"id": "walker1", "name": "", "skin": "skin_womanAlternative.png", "pos": Vector3(-40, 0.3, 4.0), "walk": Vector3(1, 0, 0)},
+		{"id": "walker2", "name": "", "skin": "skin_man.png", "pos": Vector3(30, 0.3, -4.0), "walk": Vector3(-1, 0, 0)},
+		{"id": "walker3", "name": "", "skin": "skin_woman.png", "pos": Vector3(4.0, 0.3, 40), "walk": Vector3(0, 0, -1)},
 	]
 	for p in people:
 		var ch := _character(String(p["skin"]))
@@ -482,16 +534,20 @@ func _spawn_people() -> void:
 
 
 func _spawn_cars() -> void:
-	var models := ["sedan", "taxi", "suv", "hatchbackSports", "van", "delivery", "police", "taxi"]
-	var lanes := [[Vector3(-110, 0.05, 2.6), Vector3(1, 0, 0)], [Vector3(110, 0.05, -2.6), Vector3(-1, 0, 0)], [Vector3(-2.6, 0.05, -110), Vector3(0, 0, 1)], [Vector3(2.6, 0.05, 110), Vector3(0, 0, -1)]]
-	for i in models.size():
-		var lane: Array = lanes[i % 4]
-		var car := _model("res://assets/3d/cars/%s.glb" % models[i], lane[0] + lane[1] * (i / 4) * 90.0, 1.7)
-		var dir: Vector3 = lane[1]
-		car.rotation.y = atan2(dir.x, dir.z)
-		car.set_meta("dir", dir)
-		car.set_meta("speed", randf_range(8.0, 13.0))
-		cars.append(car)
+	var models := ["car_sedan", "car_taxi", "car_hatchback", "car_stationwagon", "car_police", "car_taxi", "car_sedan", "car_hatchback"]
+	var c := 0
+	for r in ROADS:
+		for dir_sign in [1, -1]:
+			var z: float = r * TILE + 2.3 * dir_sign
+			var x: float = r * TILE - 2.3 * dir_sign
+			for lane in [[Vector3(-60.0 * dir_sign, 0.1, z), Vector3(dir_sign, 0, 0)], [Vector3(x, 0.1, -60.0 * dir_sign), Vector3(0, 0, dir_sign)]]:
+				var car := _kk(models[c % models.size()], lane[0] + lane[1] * float(c % 3) * 30.0)
+				var dir: Vector3 = lane[1]
+				car.rotation.y = atan2(dir.x, dir.z)
+				car.set_meta("dir", dir)
+				car.set_meta("speed", randf_range(7.0, 11.0))
+				cars.append(car)
+				c += 1
 
 
 # ================================================================ UI
@@ -749,8 +805,8 @@ func _update_world(delta: float) -> void:
 			n.position += w * 1.4 * delta
 			n.rotation.y = atan2(w.x, w.z)
 			_animate(n, t * 8.0 + n.position.x, 0.6)
-			if absf(n.position.x) > 100 or absf(n.position.z) > 100:
-				n.position -= w * 180.0
+			if absf(n.position.x) > 58 or absf(n.position.z) > 58:
+				n.position -= w * 110.0
 	for car: Node3D in cars:
 		var d: Vector3 = car.get_meta("dir")
 		var spd: float = car.get_meta("speed")
@@ -761,8 +817,8 @@ func _update_world(delta: float) -> void:
 			car.position += d * spd * delta
 		elif randf() < 0.01:
 			_toast("Beep beep! The driver waves you off the road.", 1.5)
-		if absf(car.position.x) > 115 or absf(car.position.z) > 115:
-			car.position -= d * 228.0
+		if absf(car.position.x) > 62 or absf(car.position.z) > 62:
+			car.position -= d * 124.0
 	# Rohan in goal tracks the ball
 	if keeper and ball:
 		var target_z := clampf(ball.position.z, keeper.get_meta("goal_z", 26.0) - 2.2, keeper.get_meta("goal_z", 26.0) + 2.2)
@@ -814,7 +870,7 @@ func _update_near() -> void:
 func _take_shot() -> void:
 	match shot:
 		"street":
-			player.position = Vector3(-6, 0.3, 9)
+			player.position = Vector3(-3.6, 0.3, 14)
 			cam_yaw = -PI / 4.0
 			cam_pitch = -0.22
 		"restaurant":

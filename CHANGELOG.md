@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.1-preview | (next commit) |
 | v2.0-preview | 20001c5 |
 | v1.0 | fa5549b |
 | v0.9 | 21a6775 |
@@ -22,6 +23,12 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.1-preview — colourful KayKit city, better renderer (9 Dec 2026)
+- The 3D city is rebuilt from KayKit City Builder Bits (CC0, free from GitHub): colourful buildings with windows, shopfronts and awnings, water towers, proper road tiles with lane markings and zebra crossings, traffic lights, street lights, hydrants, bushes.
+- Traffic on every road: sedans, taxis, hatchbacks, station wagons, police cars.
+- Forward+ renderer with shadows, ambient occlusion, glow and colour grading (falls back to OpenGL on older PCs).
+- Next: animated people from Quaternius (Universal Base Characters + Universal Animation Library), then move the fun from v1.0 into 3D.
 
 ## v2.0-preview — 3D street corner (9 Dec 2026)
 - Third-person 3D: walk, run and jump around a Pune street corner, camera behind the player like GTA.

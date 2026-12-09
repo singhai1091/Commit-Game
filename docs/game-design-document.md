@@ -90,6 +90,38 @@ Money ▓▓▓▓░  Career ▓▓▓▓▓  Family ▓▓▓░░  Health �
 | `life.log` | Your life history; it becomes the ending summary |
 | `life.clone` | Brings you back after your character dies (see below) |
 
+**Command naming rules**
+
+1. **Real git name first:** if a git command's meaning fits the life action, use its exact name (`commit`, `push`, `stash`, `blame`).
+2. **Flags for variations:** use git-style flags instead of new commands (`life.reset --soft` vs `life.reset --hard`, `life.commit -m`).
+3. **New commands only when git has none:** a new command is one lowercase verb that sounds like git (`life.sleep`, `life.hotfix`), marked *custom* in the help menu.
+4. **Every command has a one-line `--help` description**, written in plain words a non-engineer understands.
+5. **Unlock gradually:** the core commands appear in the tutorial; others unlock at the life stage where they first matter, so the menu never feels crowded.
+
+**Extended commands** (unlock during the game)
+
+| Command | Based on | What it does in the game | Unlocks at |
+| --- | --- | --- | --- |
+| `life.init` | git init | Starts a new life: the opening screen | Start |
+| `life.config` | git config | Sets name, gender, hometown and engineering branch | Start |
+| `life.add` | git add | Takes on something new: a loan, a pet, a responsibility | Campus |
+| `life.fetch` | git fetch | Gathers information without acting: ask around, research an offer | Campus |
+| `life.diff` | git diff | Compares your life now with an earlier year, or with a friend's | Early career |
+| `life.tag` | git tag | Marks a milestone (wedding, promotion, first child) in `life.log` | Early career |
+| `life.remote` | git remote | Keeps a long-distance link alive: parents back home, partner in another city | Settling down |
+| `life.reset --soft` | git reset | Takes a sabbatical: Career pauses, Health and Peace recover | Mid-career |
+| `life.reset --hard` | git reset | Starts over after burnout: big Career loss, Health restored | Mid-career |
+| `life.restore` | git restore | Repairs a damaged relationship; takes several years of effort | Mid-career |
+| `life.cherry-pick` | git cherry-pick | Adopts one habit or value from a mentor or friend | Mid-career |
+| `life.blame` | git blame | Shows which decisions shaped each meter | Peak |
+| `life.bisect` | git bisect | Finds the decision where a meter started falling | Peak |
+| `life.gc` | git gc | Lets go of old stashed regrets; costs time, raises Peace | Legacy |
+| `life.sleep` | custom | Rests: Health up, one turn spent | Campus |
+| `life.call` | custom | Calls family: Family up, small time cost | Campus |
+| `life.hotfix` | custom | Fixes a 2 a.m. production or site emergency (work mini-task) | Early career |
+| `life.deploy` | custom | Ships a big work project; result affects Career | Early career |
+| `life.retire` | custom | Ends your career and moves to the Legacy stage early | Legacy |
+
 **`life.clone`: coming back to life**
 
 - If Health reaches 0 and the character dies, or a crisis ends the life early, the screen shows `fatal: process life terminated` and offers `life.clone`.

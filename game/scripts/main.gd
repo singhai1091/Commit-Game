@@ -443,15 +443,12 @@ func _show_title() -> void:
 	var tag := _wrap(_lbl("Every engineer commits code. This game asks what you commit your life to.", 15, C_MUTED), 400)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(tag, p, Vector2(50, 184), Vector2(400, 44))
-	var start := _big_button("Play the adventure")
+	var start := _big_button("Start my life in Pune")
 	start.pressed.connect(_choose_mode.bind("adventure"))
 	_place(start, p, Vector2(110, 250), Vector2(280, 56))
-	var city := _button("Live a week in Pune (daily life)", "1f6feb", "ffffff", "388bfd", 15, "bold")
-	city.pressed.connect(_choose_mode.bind("city"))
-	_place(city, p, Vector2(110, 314), Vector2(280, 44))
 	var story := _button("Story mode (cards only)", C_CARD, C_TEXT, C_BORDER, 15)
 	story.pressed.connect(_choose_mode.bind("story"))
-	_place(story, p, Vector2(110, 366), Vector2(280, 40))
+	_place(story, p, Vector2(110, 320), Vector2(280, 44))
 
 
 func _choose_mode(m: String) -> void:
@@ -995,7 +992,7 @@ func _start_life(n: String, br: String, keep := false) -> void:
 		GameState.apply_profile()
 	GameState.look = player_look
 	if mode == "adventure" and not autoplay:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/level.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/town.tscn")
 		return
 	if mode == "city" and not autoplay:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")

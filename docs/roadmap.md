@@ -3,7 +3,7 @@
 | # | Task | Status |
 | --- | --- | --- |
 | 1 | Write the Game Design Document | Done (draft v0.1) |
-| 2 | Collect real engineer stories | Next |
+| 2 | Collect real engineer stories | In progress ([plan](task-2-story-collection-plan.md)) |
 | 3 | Set up the Godot project | Not started |
 | 4 | Build the playable prototype | Not started |
 | 5 | Playtest prototype with real engineers | Not started |

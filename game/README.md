@@ -1,6 +1,8 @@
-# COMMIT — Godot project (prototype v0.1, tested on Godot 4.7.2)
+# COMMIT — Godot project (prototype v0.2, tested on Godot 4.7.2)
 
-Playable prototype: Campus + Early Career stages (age 21–28), 15 events + 3 delayed consequences.
+Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 merge conflict, 3 delayed consequences.
+
+**v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.2/`.
 
 ## Run it
 
@@ -15,7 +17,8 @@ Playable prototype: Campus + Early Career stages (age 21–28), 15 events + 3 de
 | --- | --- |
 | `scripts/game_state.gd` | Meters, flags, commits, push snapshots, stash, clones |
 | `scripts/event_manager.gd` | Loads events and picks the next one (delayed → stashed → regular) |
-| `scripts/main.gd` | The screen: `life --help` menu, global commands, console, death/clone, ending |
+| `scripts/main.gd` | All screens: title, profile, hub, decision, merge, recap, death/clone, ending, life.log drawer |
+| `scripts/scene_view.gd` | Draws the placeholder scenes (room, office, campus, parents' home) |
 | `data/events.json` | All story content; add events here without touching code |
 
 ## Rules implemented
@@ -32,4 +35,5 @@ Playable prototype: Campus + Early Career stages (age 21–28), 15 events + 3 de
 ```bash
 godot --headless --path game -- --autoplay            # plays a full life, prints the log
 godot --headless --path game -- --autoplay --fragile  # low health: tests death and life.clone
+godot --path game -- --autoplay --shot=merge:1:/tmp/merge.png  # screenshot a screen (hub, decision, merge, recap, death, ending)
 ```

@@ -1,4 +1,4 @@
-# COMMIT — Godot project (prototype v0.3, tested on Godot 4.7.2)
+# COMMIT — Godot project (prototype v0.6, tested on Godot 4.7.2)
 
 Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 merge conflict, 3 delayed consequences.
 
@@ -6,7 +6,15 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
-## Player setup (new, v0.5)
+## New in v0.6
+
+- **Real art:** Kenney CC0 characters (your look picks one of 4), tiles, items and enemies; a pixel city skyline by ansimuz with parallax. Credits: `assets/CREDITS.md`.
+- **Sound and juice:** effects for jump, pickups, hits, flags, decisions, clone and the level end; particle bursts, landing dust, screen shake, squash and stretch.
+- **Speech bubbles in the world:** walk up to someone and their bubble shows what they want; press E and their full message appears above them, with numbered choices beside you (1–9 to choose, Esc to walk away).
+- **Career counsellor setup:** "Talk to the counsellor" sits you down with Mrs. Rao in her office. She asks 18 short questions one at a time (home, studies, work, pay, savings, loans, spending, insurance, family, parents, wellbeing, goals), reacts to each answer with real advice, and your file fills up on her desk. Questions that don't apply are skipped. Beats are in `data/profile_fields.json` → `beats`.
+- Screenshots: `docs/images/v0.6/`.
+
+## Player setup (v0.5)
 
 After the title screen: pick a look and name, then either a **quick-start character** (Fresher from Pune, Mid-career in Bengaluru, NRI engineer abroad), **Make it me** (5 optional steps covering 51 factors: home, where you live now, education, work, earnings, savings, loans, spending, insurance, family, lifestyle, goals, risk), or **Just play**. A summary shows your starting meters and the reason for each. Answers set starting meters and flags that unlock profile events (work-pass renewal for NRIs, school meeting for parents, parents' medical bills). Everyone starts at 21 for now. Field definitions: `data/profile_fields.json`; presets: `data/presets.json`.
 
@@ -37,7 +45,8 @@ The title screen now starts **Play the adventure**: a side-scrolling level where
 | `scripts/main.gd` | All screens: title, profile, hub, decision, merge, recap, death/clone, ending, life.log drawer |
 | `scripts/level.gd` | Adventure mode: Level 1 world, player, pickups, bugs, people, flags, decisions, clone |
 | `scripts/character.gd` | Draws the cartoon characters and their moods (placeholder art) |
-| `scripts/scene_view.gd` | Draws the placeholder scenes (room, office, campus, parents' home) |
+| `scripts/scene_view.gd` | Draws the placeholder scenes (room, office, campus, parents' home, counsellor's office) |
+| `assets/` | Kenney CC0 art and sounds, ansimuz city background, licences |
 | `data/events.json` | All story content; add events here without touching code |
 
 ## Rules implemented
@@ -55,4 +64,7 @@ The title screen now starts **Play the adventure**: a side-scrolling level where
 godot --headless --path game -- --autoplay            # plays a full life, prints the log
 godot --headless --path game -- --autoplay --fragile  # low health: tests death and life.clone
 godot --path game -- --autoplay --shot=merge:1:/tmp/merge.png  # screenshot a screen (hub, decision, merge, recap, death, ending)
+godot --path game -- --autoplay --counsel             # answers all counsellor questions, prints her reactions
+godot --path game -- --shot=setup_form:8:/tmp/q8.png  # screenshot counsellor question 8
+godot --path game res://scenes/level.tscn -- --shot=dialog:/tmp/d.png  # adventure screenshots: teaser, dialog, death, goal or an x position
 ```

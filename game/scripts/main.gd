@@ -79,6 +79,9 @@ var mode := "adventure"
 var setup_step := 0
 var profile_fields: Array = []
 var setup_screens: Array = []
+var beats: Array = []
+var counsellor := {}
+var last_reaction: Array = []
 var presets: Array = []
 var form_controls := {}
 var player_name_input := ""
@@ -143,7 +146,12 @@ func _ready() -> void:
 		_show_profile()
 		if shot_screen == "setup_form":
 			GameState.profile = _defaults()
-			setup_step = 4
+			var vals: Dictionary = presets[1]["values"]
+			for k in vals:
+				GameState.profile[k] = vals[k]
+			setup_step = maxi(1, shot_n)
+			shot_n = 1
+			last_reaction = _counsel_reaction(String(beats[setup_step - 2]["id"])) if setup_step > 1 else []
 			_show_setup()
 		elif shot_screen == "setup":
 			_pick_preset(2)
@@ -435,6 +443,8 @@ func _show_profile() -> void:
 		var d = JSON.parse_string(f.get_as_text())
 		profile_fields = d["fields"]
 		setup_screens = d["screens"]
+		beats = d["beats"]
+		counsellor = d["counsellor"]
 		var f2 := FileAccess.open("res://data/presets.json", FileAccess.READ)
 		presets = JSON.parse_string(f2.get_as_text())
 	_show_setup()
@@ -450,18 +460,23 @@ func _defaults() -> Dictionary:
 	return out
 
 
+func _summary_step() -> int:
+	return beats.size() + 1
+
+
 func _show_setup() -> void:
 	_clear(stage)
 	_game_chrome(false)
-	scene_view.set_scene("campus", 1.0)
+	scene_view.set_scene("counsellor", 1.0)
+	if setup_step >= 1 and setup_step <= beats.size():
+		_setup_counsellor()
+		return
 	var p := _panel(stage, Vector2(120, 30), Vector2(1040, 740), C_PANEL, 18, C_BORDER, 1)
 	if setup_step == 0:
 		_setup_start(p)
-	elif setup_step <= 5:
-		_setup_form(p)
 	else:
 		_setup_summary(p)
-	if autoplay and setup_step == 6:
+	if autoplay and setup_step == _summary_step():
 		_on_profile_done.call_deferred()
 
 
@@ -497,22 +512,25 @@ func _setup_start(p: Panel) -> void:
 		_place(_lbl(pr["title"], 17, C_TEXT, "bold"), inner, Vector2(0, 0), Vector2(282, 24))
 		_place(_wrap(_lbl(pr["blurb"], 13, C_MUTED), 282), inner, Vector2(0, 32), Vector2(282, 60))
 	_place(_lbl("Or make it you", 18, C_TEXT, "bold"), p, Vector2(36, 470), Vector2(700, 26))
-	_place(_wrap(_lbl("5 short steps: home, education, work, money, family and goals. Every question is optional, and each step has Skip. Your answers stay on this device.", 14, C_MUTED), 960), p, Vector2(36, 502), Vector2(960, 40))
-	var me := _big_button("Make it me")
+	_place(_wrap(_lbl("Sit down with %s, the college career counsellor. She asks about home, studies, work, money, family and goals, one thing at a time, and tells you what she thinks. Every question can be skipped. Your answers stay on this device." % counsellor.get("name", "the counsellor"), 14, C_MUTED), 960), p, Vector2(36, 502), Vector2(960, 40))
+	var me := _big_button("Talk to the counsellor")
 	me.pressed.connect(_make_it_me)
-	_place(me, p, Vector2(36, 570), Vector2(240, 56))
+	_place(me, p, Vector2(36, 570), Vector2(280, 56))
 	var quick := _button("Just play (random)", C_CARD, C_TEXT, C_BORDER, 15)
 	quick.pressed.connect(_skip_setup)
-	_place(quick, p, Vector2(292, 570), Vector2(220, 56))
+	_place(quick, p, Vector2(332, 570), Vector2(220, 56))
 	name_edit.grab_focus.call_deferred()
 	if _maybe_shot("setup_start"):
 		return
-	if autoplay:
+	if autoplay and OS.get_cmdline_user_args().has("--counsel"):
+		_make_it_me.call_deferred()
+	elif autoplay:
 		_pick_preset.call_deferred(randi() % presets.size())
 
 
 func _make_it_me() -> void:
 	GameState.profile = _defaults()
+	last_reaction = []
 	setup_step = 1
 	_show_setup()
 
@@ -522,90 +540,246 @@ func _pick_preset(i: int) -> void:
 	var vals: Dictionary = presets[i]["values"]
 	for k in vals:
 		GameState.profile[k] = vals[k]
-	setup_step = 6
+	setup_step = _summary_step()
 	_show_setup()
 
 
 func _skip_setup() -> void:
 	GameState.profile = {}
-	setup_step = 6
+	setup_step = _summary_step()
 	_show_setup()
 
 
-func _setup_form(p: Panel) -> void:
-	_place(_chip("STEP %d OF 5" % setup_step, "1f6feb", "ffffff", 13), p, Vector2(36, 26), Vector2(0, 0))
-	_place(_lbl(setup_screens[setup_step - 1], 28, C_TEXT, "bold"), p, Vector2(36, 56), Vector2(900, 38))
-	_place(_lbl("All optional. Amounts in %s." % (GameState.currency() if GameState.currency() != "" else "your currency"), 14, C_MUTED), p, Vector2(36, 98), Vector2(900, 20))
+## The setup as a conversation: the counsellor asks one thing at a time,
+## you answer in your reply bubble, and your file fills up on her desk.
+func _setup_counsellor() -> void:
+	var beat: Dictionary = beats[setup_step - 1]
+	# people and desk
+	var c_mood: String = last_reaction[1] if last_reaction.size() > 1 else "happy"
+	_char(counsellor.get("look", {}), c_mood, stage, Vector2(30, 236), Vector2(270, 400))
+	_char(PLAYER_LOOKS[player_look], "neutral", stage, Vector2(985, 236), Vector2(270, 400))
+	var desk := _panel(stage, Vector2(0, 566), Vector2(1280, 234), "8a6a4f", 0)
+	_panel(desk, Vector2(0, 0), Vector2(1280, 14), "a3815f", 0)
+	var plate := _panel(desk, Vector2(46, 40), Vector2(240, 56), "2b2220", 8, "e3a13b", 2)
+	_place(_lbl(String(counsellor.get("name", "Counsellor")), 16, "f2d58a", "bold"), plate, Vector2(14, 6), Vector2(220, 22))
+	_place(_lbl(String(counsellor.get("title", "")), 12, "e8d9c0"), plate, Vector2(14, 30), Vector2(220, 18))
+	var nplate := _panel(desk, Vector2(1000, 40), Vector2(240, 56), "2b2220", 8, C_BLUE, 2)
+	_place(_lbl(_name_or_default(), 16, C_BLUE, "bold"), nplate, Vector2(14, 6), Vector2(220, 22))
+	_place(_lbl("Visitor", 12, "e8d9c0"), nplate, Vector2(14, 30), Vector2(220, 18))
+
+	# progress
+	var total := beats.size()
+	_place(_chip("QUESTION %d OF %d" % [setup_step, total], "1f6feb", "ffffff", 12), stage, Vector2(322, 18), Vector2(0, 0))
+	for i in total:
+		var dot := _panel(stage, Vector2(480 + i * 26, 24), Vector2(16, 8), C_GREEN if i < setup_step - 1 else ("ffffff" if i == setup_step - 1 else "b89f7a"), 4)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# her speech bubble: reaction to your last answer, then the question
+	var bubble := VBoxContainer.new()
+	bubble.add_theme_constant_override("separation", 6)
+	var bst := _box("fbf7ef", 16, "1b2233", 2)
+	bst.content_margin_left = 18
+	bst.content_margin_right = 18
+	bst.content_margin_top = 12
+	bst.content_margin_bottom = 12
+	var bpanel := PanelContainer.new()
+	bpanel.add_theme_stylebox_override("panel", bst)
+	bpanel.custom_minimum_size = Vector2(640, 0)
+	bpanel.add_child(bubble)
+	if not last_reaction.is_empty():
+		bubble.add_child(_wrap(_lbl(String(last_reaction[0]), 15, "2f7a4a"), 600))
+	bubble.add_child(_wrap(_lbl(String(beat["line"]), 20, "1b2233", "bold"), 600))
+	stage.add_child(bpanel)
+	bpanel.position = Vector2(320, 48)
+	bpanel.reset_size()
+	var bh := bpanel.get_combined_minimum_size().y
+	var tail := Polygon2D.new()
+	tail.polygon = PackedVector2Array([Vector2(324, 48 + bh - 34), Vector2(324, 48 + bh - 6), Vector2(236, 262)])
+	tail.color = Color("fbf7ef")
+	stage.add_child(tail)
+	stage.move_child(tail, bpanel.get_index())
+	bpanel.pivot_offset = Vector2(0, bh)
+	bpanel.scale = Vector2(0.85, 0.85)
+	create_tween().tween_property(bpanel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# your reply bubble with the answer controls
+	var ry := 48.0 + bh + 18.0
+	var n_fields: int = beat["fields"].size()
+	var has_help := false
+	var has_money := false
+	for id in beat["fields"]:
+		has_help = has_help or _field(id).has("help")
+		has_money = has_money or String(_field(id).get("type", "")) == "money"
+	var rh := minf(548.0 - ry, 40.0 + ceilf(n_fields / 2.0) * (92.0 if has_help else 70.0) + 84.0)
+	var reply := _panel(stage, Vector2(320, ry), Vector2(640, rh), C_PANEL, 16, C_BLUE, 2)
+	var rtail := Polygon2D.new()
+	rtail.polygon = PackedVector2Array([Vector2(958, ry + 26), Vector2(958, ry + 58), Vector2(1046, 300)])
+	rtail.color = Color(C_BLUE)
+	stage.add_child(rtail)
+	_place(_lbl("You" + ("  ·  amounts in %s" % GameState.currency() if has_money and GameState.currency() != "" else ""), 13, C_MUTED), reply, Vector2(20, 12), Vector2(600, 18))
 	var scroll := ScrollContainer.new()
-	_place(scroll, p, Vector2(36, 132), Vector2(968, 500))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_place(scroll, reply, Vector2(20, 38), Vector2(604, rh - 110))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 	form_controls = {}
-	for fd in profile_fields:
-		if int(fd["screen"]) != setup_step:
+	for id in beat["fields"]:
+		var fd := _field(id)
+		if fd.is_empty():
 			continue
-		var cell := VBoxContainer.new()
-		cell.custom_minimum_size = Vector2(460, 0)
-		cell.add_theme_constant_override("separation", 4)
-		var label: String = fd["label"]
-		if fd["type"] == "money" and GameState.currency() != "":
-			label += "  (%s)" % GameState.currency()
-		cell.add_child(_lbl(label, 13, C_MUTED))
-		var v = GameState.profile.get(fd["id"], fd["default"])
-		var ctl: Control
-		match String(fd["type"]):
-			"text":
-				var le := LineEdit.new()
-				le.text = str(v)
-				ctl = le
-			"choice":
-				var ob := OptionButton.new()
-				for o in fd["options"]:
-					ob.add_item(o)
-				var idx: int = fd["options"].find(v)
-				ob.select(maxi(idx, 0))
-				ctl = ob
-			"number", "money":
-				var sb := SpinBox.new()
-				sb.min_value = float(fd.get("min", 0))
-				sb.max_value = float(fd.get("max", 100000000))
-				sb.step = float(fd.get("step", 1 if fd["type"] == "number" else 100))
-				sb.allow_greater = true
-				sb.value = float(v)
-				ctl = sb
-			"yesno":
-				var cb := CheckBox.new()
-				cb.text = "Yes"
-				cb.button_pressed = bool(v)
-				ctl = cb
-			"slider":
-				var hs := HSlider.new()
-				hs.min_value = 1
-				hs.max_value = 5
-				hs.step = 1
-				hs.value = float(v)
-				hs.tick_count = 5
-				hs.ticks_on_borders = true
-				ctl = hs
-		ctl.custom_minimum_size = Vector2(440, 40)
-		cell.add_child(ctl)
-		if fd.has("help"):
-			cell.add_child(_wrap(_lbl(fd["help"], 12, C_BLUE), 440))
-		grid.add_child(cell)
-		form_controls[fd["id"]] = ctl
-	var back := _button("Back", C_CARD, C_TEXT, C_BORDER, 15)
+		grid.add_child(_field_cell(fd))
+	var back := _button("Back", C_CARD, C_TEXT, C_BORDER, 14)
 	back.pressed.connect(_setup_move.bind(-1, true))
-	_place(back, p, Vector2(36, 656), Vector2(120, 50))
-	var skip := _button("Skip this step", C_CARD, C_MUTED, C_BORDER, 15)
+	_place(back, reply, Vector2(20, rh - 62), Vector2(96, 44))
+	var skip := _button("Skip", C_CARD, C_MUTED, C_BORDER, 14)
 	skip.pressed.connect(_setup_move.bind(1, false))
-	_place(skip, p, Vector2(172, 656), Vector2(170, 50))
-	var nxt := _big_button("Next" if setup_step < 5 else "See my starting point")
+	_place(skip, reply, Vector2(126, rh - 62), Vector2(96, 44))
+	var nxt := _big_button("Answer" if setup_step < total else "Answer · see my starting point")
 	nxt.pressed.connect(_setup_move.bind(1, true))
-	_place(nxt, p, Vector2(724, 656), Vector2(280, 50))
-	_maybe_shot("setup_form")
+	_place(nxt, reply, Vector2(640 - 20 - (200 if setup_step < total else 300), rh - 62), Vector2(200 if setup_step < total else 300, 44))
+
+	# your file on the desk
+	_place(_lbl("YOUR FILE", 13, "f2d58a", "bold"), desk, Vector2(330, 26), Vector2(200, 18))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	_place(flow, desk, Vector2(330, 52), Vector2(640, 170))
+	var shown := 0
+	for i in setup_step - 1:
+		var b: Dictionary = beats[i]
+		if _beat_skipped(b):
+			continue
+		var paper := _lbl(_file_line(b), 12, "1b2233")
+		var pst := _box("fbf7ef", 6, "c9b99a", 1)
+		pst.content_margin_left = 8
+		pst.content_margin_right = 8
+		pst.content_margin_top = 4
+		pst.content_margin_bottom = 4
+		paper.add_theme_stylebox_override("normal", pst)
+		flow.add_child(paper)
+		shown += 1
+	if shown == 0:
+		_place(_lbl("Empty for now. It fills up as you answer.", 13, "e8d9c0"), desk, Vector2(330, 56), Vector2(600, 18))
+	if _maybe_shot("setup_form"):
+		return
+	if autoplay:
+		print("COUNSEL %d %s · %s" % [setup_step, beat["id"], last_reaction])
+		_setup_move.call_deferred(1, true)
+
+
+func _field(id: String) -> Dictionary:
+	for fd in profile_fields:
+		if fd["id"] == id:
+			return fd
+	return {}
+
+
+func _field_cell(fd: Dictionary) -> Control:
+	var cell := VBoxContainer.new()
+	cell.custom_minimum_size = Vector2(290, 0)
+	cell.add_theme_constant_override("separation", 4)
+	var label: String = fd["label"]
+	if fd["type"] == "money" and GameState.currency() != "":
+		label += "  (%s)" % GameState.currency()
+	cell.add_child(_lbl(label, 13, C_MUTED))
+	var v = GameState.profile.get(fd["id"], fd["default"])
+	var ctl: Control
+	match String(fd["type"]):
+		"text":
+			var le := LineEdit.new()
+			le.text = str(v)
+			ctl = le
+		"choice":
+			var ob := OptionButton.new()
+			for o in fd["options"]:
+				ob.add_item(o)
+			var idx: int = fd["options"].find(v)
+			ob.select(maxi(idx, 0))
+			ctl = ob
+		"number", "money":
+			var sb := SpinBox.new()
+			sb.min_value = float(fd.get("min", 0))
+			sb.max_value = float(fd.get("max", 100000000))
+			sb.step = float(fd.get("step", 1 if fd["type"] == "number" else 100))
+			sb.allow_greater = true
+			sb.value = float(v)
+			ctl = sb
+		"yesno":
+			var cb := CheckBox.new()
+			cb.text = "Yes"
+			cb.button_pressed = bool(v)
+			ctl = cb
+		_:
+			var hs := HSlider.new()
+			hs.min_value = 1
+			hs.max_value = 5
+			hs.step = 1
+			hs.value = float(v)
+			hs.tick_count = 5
+			hs.ticks_on_borders = true
+			ctl = hs
+	ctl.custom_minimum_size = Vector2(290, 38)
+	cell.add_child(ctl)
+	if fd.has("help"):
+		cell.add_child(_wrap(_lbl(fd["help"], 12, C_BLUE), 290))
+	form_controls[fd["id"]] = ctl
+	return cell
+
+
+func _pv(id: String):
+	var fd := _field(id)
+	return GameState.profile.get(id, fd.get("default", 0) if not fd.is_empty() else 0)
+
+
+func _fmt_money(v: float) -> String:
+	var n := int(round(v))
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	out = digits + out
+	var cur := GameState.currency()
+	return (cur + " " if cur != "" else "") + ("-" if n < 0 else "") + out
+
+
+func _fmt_value(id: String) -> String:
+	if id == "emi_total":
+		return _fmt_money(_emi_total())
+	if id == "spend_total":
+		return _fmt_money(float(_pv("rent")) + float(_pv("living")) + float(_pv("sent_home")))
+	var fd := _field(id)
+	var v = _pv(id)
+	match String(fd.get("type", "")):
+		"money":
+			return _fmt_money(float(v))
+		"yesno":
+			return "Yes" if bool(v) else "No"
+		"number", "slider":
+			return str(int(v))
+	return str(v)
+
+
+func _file_line(b: Dictionary) -> String:
+	var t: String = b.get("file", "")
+	var re := RegEx.new()
+	re.compile("\\{(\\w+)\\}")
+	for m in re.search_all(t):
+		t = t.replace(m.get_string(0), _fmt_value(m.get_string(1)))
+	return t
+
+
+func _emi_total() -> float:
+	return float(_pv("emi_education")) + float(_pv("emi_home")) + float(_pv("emi_car")) + float(_pv("emi_personal"))
+
+
+func _beat_skipped(b: Dictionary) -> bool:
+	if String(b.get("skip_if", "")) == "single_no_kids":
+		return String(_pv("marital")) == "Single" and int(_pv("kids")) == 0
+	return false
 
 
 func _setup_move(delta: int, save: bool) -> void:
@@ -623,8 +797,113 @@ func _setup_move(delta: int, save: bool) -> void:
 				GameState.profile[id] = (c as CheckBox).button_pressed
 			elif c is HSlider:
 				GameState.profile[id] = (c as HSlider).value
-	setup_step = clampi(setup_step + delta, 0, 6)
+	if setup_step >= 1 and setup_step <= beats.size() and delta > 0:
+		last_reaction = _counsel_reaction(String(beats[setup_step - 1]["id"])) if save else ["Fine, we can come back to that.", "neutral"]
+	elif delta < 0:
+		last_reaction = []
+	setup_step = clampi(setup_step + delta, 0, _summary_step())
+	# jump over questions that don't apply
+	while setup_step >= 1 and setup_step <= beats.size() and _beat_skipped(beats[setup_step - 1]):
+		setup_step = clampi(setup_step + (1 if delta >= 0 else -1), 0, _summary_step())
 	_show_setup()
+
+
+## What the counsellor says about your answer: [line, her mood].
+func _counsel_reaction(id: String) -> Array:
+	var salary := float(_pv("salary"))
+	match id:
+		"home":
+			return ["Ah, %s! Good people come from there." % String(_pv("home_city")), "happy"]
+		"now":
+			if String(_pv("residency")) == "NRI":
+				return ["Living abroad changes your taxes, visas and how you invest. I'll keep that in mind.", "neutral"]
+			if String(_pv("city_now")).to_lower() != String(_pv("home_city")).to_lower():
+				return ["A new city. Rent costs money, and so does loneliness. Plan for both.", "neutral"]
+			return ["Staying close to home has its own strengths.", "happy"]
+		"study":
+			if String(_pv("college_tier")) == "Tier 1":
+				return ["A tier 1 college opens doors early. Skills keep them open.", "happy"]
+			return ["Your college matters for the first job, much less after that. Skills matter more.", "happy"]
+		"more_study":
+			if String(_pv("higher_studies")) == "None":
+				return ["That's fine. Work is also an education.", "happy"]
+			return ["Good. Plan for the fees, and for the years you won't be earning.", "neutral"]
+		"work":
+			if String(_pv("employment_type")) == "Contract":
+				return ["Contract work often pays more but has no safety net. Keep a bigger emergency fund.", "worried"]
+			if String(_pv("company_type")) == "Startup":
+				return ["Startups teach fast and pay unevenly. Keep a bigger cushion.", "neutral"]
+			if String(_pv("company_type")) == "Government":
+				return ["Stable, if slower. Use that stability to save.", "happy"]
+			return ["Good. Learn who your work depends on, and who depends on you.", "happy"]
+		"hours":
+			if int(_pv("work_hours")) >= 55:
+				return ["That many hours for years? Your health will send the bill later.", "worried"]
+			return ["That's a workable week.", "happy"]
+		"pay":
+			if salary <= 0:
+				return ["No salary yet? Then your first job is our first goal.", "neutral"]
+			return ["Noted. A simple rule: save at least a fifth of that every month.", "happy"]
+		"saved":
+			var cash := float(_pv("savings")) + float(_pv("fd"))
+			if salary > 0 and cash >= salary * 6.0:
+				return ["A good cushion. That's about six months of pay or more. Well done.", "happy"]
+			return ["Build an emergency fund of about six months of expenses before you invest more.", "neutral"]
+		"invest":
+			if float(_pv("stocks")) + float(_pv("gold")) + float(_pv("property_value")) + float(_pv("sip")) <= 0:
+				return ["Nothing yet is okay. Starting early matters more than starting big.", "neutral"]
+			return ["Good, you're not keeping all your eggs in one basket.", "happy"]
+		"loans":
+			var emi := _emi_total()
+			if salary > 0 and emi > salary * 0.4:
+				return ["Over 40%% of your pay goes on EMIs (%s). Let's avoid new loans for now." % _fmt_money(emi), "worried"]
+			if emi > 0:
+				return ["Manageable. Clear the most expensive loan first.", "neutral"]
+			return ["No loans. That's real freedom.", "happy"]
+		"spend":
+			var left := salary - _emi_total() - float(_pv("rent")) - float(_pv("living")) - float(_pv("sent_home"))
+			if salary <= 0:
+				return ["Once the salary starts, we'll see what's left at month end.", "neutral"]
+			if left < 0:
+				return ["You spend more than you earn. That has to change first.", "worried"]
+			if left >= salary * 0.2:
+				return ["You keep about %d%% of your pay each month. That's healthy." % int(left / salary * 100.0), "happy"]
+			return ["Not much is left at month end. Small cuts add up.", "worried"]
+		"cover":
+			if not bool(_pv("health_insurance")):
+				return ["Please get health insurance. One hospital bill can wipe out years of savings.", "worried"]
+			if bool(_pv("life_cover")):
+				return ["Good, you're covered.", "happy"]
+			return ["Health cover, good. Life cover matters once someone depends on you.", "neutral"]
+		"family":
+			if String(_pv("marital")) == "Married" or int(_pv("kids")) > 0:
+				return ["Family brings joy, and a new kind of deadline.", "happy"]
+			return ["Plenty of time. The choices you make now set up that future.", "happy"]
+		"partner":
+			if bool(_pv("partner_works")):
+				return ["Two incomes give you room to take a risk or two.", "happy"]
+			return ["One income means a bigger safety fund.", "neutral"]
+		"parents":
+			if bool(_pv("parents_depend")):
+				return ["Supporting your parents is love, and it's also a line in your budget. Their health cover matters too.", "neutral"]
+			if int(_pv("parents_age")) >= 60:
+				return ["Your parents are getting older. Plan for their health costs.", "worried"]
+			return ["Good. Call them more often than you think you need to.", "happy"]
+		"wellbeing":
+			if int(_pv("stress")) >= 4 or int(_pv("sleep")) <= 2:
+				return ["That worries me a little. In this game, as in life, low health and peace can end a run.", "worried"]
+			if int(_pv("fitness")) >= 4:
+				return ["Strong body, clear head. Keep that habit.", "happy"]
+			return ["Okay. Small daily habits will lift these numbers.", "neutral"]
+		"goals":
+			if salary > 0 and float(_pv("target_salary")) > salary * 2.0:
+				return ["Ambitious! That needs a plan: new skills, a job switch, maybe a move.", "surprised"]
+			return ["That's reachable. Let's see how your choices get you there.", "happy"]
+		"long_view":
+			if String(_pv("risk")) == "Take risks":
+				return ["Bold. Just keep a safety net under you.", "surprised"]
+			return ["Sensible. Let's see where you start.", "happy"]
+	return ["Noted.", "neutral"]
 
 
 func _setup_summary(p: Panel) -> void:
@@ -651,8 +930,10 @@ func _setup_summary(p: Panel) -> void:
 	var extra := "Extra events because of your answers: " + ", ".join(PackedStringArray(fl)) + "." if not fl.is_empty() else "Everyone starts at 21 for now; later life stages will use more of your answers."
 	_place(_wrap(_lbl(extra, 14, C_BLUE), 960), p, Vector2(36, 520), Vector2(960, 40))
 	_place(_wrap(_lbl("Numbers are simplified to help you understand choices; this is not financial advice.", 12, C_MUTED), 960), p, Vector2(36, 566), Vector2(960, 20))
+	if not last_reaction.is_empty():
+		_place(_wrap(_lbl("%s: \"%s\"" % [counsellor.get("name", "Counsellor"), last_reaction[0]], 14, C_GREEN), 960), p, Vector2(36, 596), Vector2(960, 40))
 	var back := _button("Change answers", C_CARD, C_TEXT, C_BORDER, 15)
-	back.pressed.connect(func(): setup_step = 0 if GameState.profile.is_empty() else 1; _show_setup())
+	back.pressed.connect(func(): setup_step = 0 if GameState.profile.is_empty() else 1; last_reaction = []; _show_setup())
 	_place(back, p, Vector2(36, 656), Vector2(200, 50))
 	if autoplay:
 		print("PROFILE %s · meters %s · flags %s" % [GameState.city_now(), GameState.meters, GameState.flags.keys()])

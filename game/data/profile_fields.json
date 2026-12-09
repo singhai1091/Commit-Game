@@ -532,5 +532,198 @@
    ],
    "default": 0
   }
+ ],
+ "counsellor": {
+  "name": "Mrs. Rao",
+  "title": "Career counsellor",
+  "look": {
+   "skin": "c98b5b",
+   "hair": "bun",
+   "hair_color": "5a5a5a",
+   "top": "2f6f8f",
+   "glasses": true,
+   "bindi": true,
+   "badge": true,
+   "age": "elder"
+  }
+ },
+ "beats": [
+  {
+   "id": "home",
+   "line": "Come in, sit. Let's start simple. Where is home for you?",
+   "fields": [
+    "home_country",
+    "home_state",
+    "home_city",
+    "city_type"
+   ],
+   "file": "From {home_city}, {home_country}"
+  },
+  {
+   "id": "now",
+   "line": "And where are you living these days?",
+   "fields": [
+    "country_now",
+    "city_now",
+    "residency"
+   ],
+   "file": "Lives in {city_now} · {residency}"
+  },
+  {
+   "id": "study",
+   "line": "What did you study, and where?",
+   "fields": [
+    "degree",
+    "branch",
+    "college_tier"
+   ],
+   "file": "{degree} · {branch}"
+  },
+  {
+   "id": "more_study",
+   "line": "Any plans for more studies? A master's or MBA changes the road a lot.",
+   "fields": [
+    "higher_studies"
+   ],
+   "file": "Higher studies: {higher_studies}"
+  },
+  {
+   "id": "work",
+   "line": "Tell me about the job. What kind of company, and what do you do there?",
+   "fields": [
+    "company_type",
+    "role",
+    "employment_type"
+   ],
+   "file": "{role} · {company_type}"
+  },
+  {
+   "id": "hours",
+   "line": "How long have you been working, and how many hours does it really take?",
+   "fields": [
+    "experience",
+    "work_hours"
+   ],
+   "file": "{experience} yrs · {work_hours} hrs/week"
+  },
+  {
+   "id": "pay",
+   "line": "Now the money. Don't be shy, nobody else sees this. What does it pay?",
+   "fields": [
+    "salary",
+    "bonus_months"
+   ],
+   "file": "Pay {salary}/month"
+  },
+  {
+   "id": "saved",
+   "line": "What have you put aside so far?",
+   "fields": [
+    "savings",
+    "fd",
+    "pf",
+    "sip"
+   ],
+   "file": "Savings {savings}"
+  },
+  {
+   "id": "invest",
+   "line": "Anything else? Stocks, gold, a flat?",
+   "fields": [
+    "stocks",
+    "gold",
+    "property_value"
+   ],
+   "file": "Stocks {stocks} · Gold {gold}"
+  },
+  {
+   "id": "loans",
+   "line": "Any loans running? EMIs quietly decide a lot of choices.",
+   "fields": [
+    "emi_education",
+    "emi_home",
+    "emi_car",
+    "emi_personal"
+   ],
+   "file": "EMIs {emi_total}/month"
+  },
+  {
+   "id": "spend",
+   "line": "And where does the rest of the month go?",
+   "fields": [
+    "rent",
+    "living",
+    "sent_home"
+   ],
+   "file": "Spends {spend_total}/month"
+  },
+  {
+   "id": "cover",
+   "line": "If you fell sick tomorrow, who pays the hospital?",
+   "fields": [
+    "health_insurance",
+    "life_cover"
+   ],
+   "file": "Health cover: {health_insurance}"
+  },
+  {
+   "id": "family",
+   "line": "Let's talk about people. Are you married? Any kids?",
+   "fields": [
+    "marital",
+    "kids"
+   ],
+   "file": "{marital} · {kids} kids"
+  },
+  {
+   "id": "partner",
+   "line": "Tell me a bit more about home.",
+   "fields": [
+    "partner_works",
+    "kids_ages"
+   ],
+   "file": "Partner works: {partner_works}",
+   "skip_if": "single_no_kids"
+  },
+  {
+   "id": "parents",
+   "line": "And your parents? How old are they, and do they depend on you?",
+   "fields": [
+    "parents_age",
+    "parents_depend",
+    "siblings"
+   ],
+   "file": "Parents {parents_age} · depend: {parents_depend}"
+  },
+  {
+   "id": "wellbeing",
+   "line": "Be honest with me. How are you, really?",
+   "fields": [
+    "fitness",
+    "sleep",
+    "stress"
+   ],
+   "file": "Fitness {fitness} · Sleep {sleep} · Stress {stress}"
+  },
+  {
+   "id": "goals",
+   "line": "Now dream a little. Where do you want to be?",
+   "fields": [
+    "target_salary",
+    "home_by_age",
+    "kids_fund"
+   ],
+   "file": "Goal {target_salary}/month"
+  },
+  {
+   "id": "long_view",
+   "line": "Last one. The long view.",
+   "fields": [
+    "retire_age",
+    "settle",
+    "risk"
+   ],
+   "file": "Retire at {retire_age} · {settle}"
+  }
  ]
 }

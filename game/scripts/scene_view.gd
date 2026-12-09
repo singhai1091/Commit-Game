@@ -20,6 +20,8 @@ func _draw() -> void:
 			_campus()
 		"home":
 			_home()
+		"counsellor":
+			_counsellor()
 		_:
 			_pg_room()
 	if mood < 0.5:
@@ -92,3 +94,54 @@ func _home() -> void:
 	_r(820, 170, 80, 100, "d9c9a8")
 	_r(830, 180, 60, 80, "b9e0b0")
 	draw_circle(Vector2(640, 520), 120, Color(1.0, 0.75, 0.4, 0.06))
+
+
+func _counsellor() -> void:
+	# warm college office: wall, window onto campus, bookshelf, certificates, clock, plant
+	_r(0, 0, 1280, 560, "e8d9c0")
+	_r(0, 560, 1280, 240, "7a5a40")
+	_r(0, 0, 1280, 40, "d9c6a6")
+	_r(0, 470, 1280, 90, "d2bf9f")
+	_r(0, 466, 1280, 6, "b89f7a")
+	# window
+	_r(470, 70, 340, 250, "8a6a4f")
+	_r(482, 82, 316, 226, "a9d1f0")
+	_r(482, 230, 316, 78, "79b26a")
+	_r(540, 170, 150, 70, "e2d2b0")
+	_r(540, 160, 150, 14, "b49a73")
+	for i in 4:
+		_r(552 + i * 36, 186, 20, 26, "7c95b3")
+	draw_circle(Vector2(740, 215), 34, Color("4f8a3f"))
+	_r(734, 230, 12, 40, "6b4e3a")
+	_r(636, 82, 8, 226, "8a6a4f")
+	_r(482, 190, 316, 8, "8a6a4f")
+	# bookshelf
+	_r(860, 90, 250, 380, "7a5a40")
+	for row in 4:
+		var y := 110 + row * 88
+		_r(872, y + 70, 226, 10, "5e4430")
+		var x := 878
+		var cols := ["c2477a", "3b6ea5", "e3a13b", "2f8f6a", "7a5bd0", "b62324", "58a6ff", "d9a274"]
+		var k := row * 3
+		while x < 1080:
+			var w := 16 + (k * 7) % 14
+			var h := 46 + (k * 11) % 22
+			_r(x, y + 70 - h, w, h, cols[k % cols.size()])
+			x += w + 3
+			k += 1
+	# certificates and clock
+	for c in [[120, 110], [250, 110], [120, 250]]:
+		_r(c[0], c[1], 104, 80, "8a6a4f")
+		_r(c[0] + 8, c[1] + 8, 88, 64, "fbf7ef")
+		_r(c[0] + 22, c[1] + 26, 60, 4, "c9b99a")
+		_r(c[0] + 22, c[1] + 38, 44, 4, "c9b99a")
+		draw_circle(Vector2(c[0] + 76, c[1] + 56), 7, Color("e3a13b"))
+	draw_circle(Vector2(320, 300), 38, Color("5e4430"))
+	draw_circle(Vector2(320, 300), 32, Color("fbf7ef"))
+	draw_line(Vector2(320, 300), Vector2(320, 276), Color("1b2233"), 3)
+	draw_line(Vector2(320, 300), Vector2(338, 306), Color("1b2233"), 3)
+	# plant
+	_r(1160, 400, 60, 70, "b8673f")
+	draw_circle(Vector2(1175, 380), 30, Color("4f8a3f"))
+	draw_circle(Vector2(1205, 370), 34, Color("5c9a48"))
+	draw_circle(Vector2(1190, 340), 28, Color("6aab55"))

@@ -992,7 +992,7 @@ func _start_life(n: String, br: String, keep := false) -> void:
 		GameState.apply_profile()
 	GameState.look = player_look
 	if mode == "adventure" and not autoplay:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/town.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/town3d.tscn")
 		return
 	if mode == "city" and not autoplay:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")

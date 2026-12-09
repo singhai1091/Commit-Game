@@ -1,0 +1,230 @@
+{
+  "events": [
+    {
+      "id": "campus_001_first_offer",
+      "title": "the first job offer",
+      "stage": "campus",
+      "min_age": 21, "max_age": 21,
+      "speaker": "Placement Cell",
+      "text": "Campus placements. A big service company offers you a job today: 3.6 LPA. Rumour says a product company visits next month, but only a few will get through.",
+      "options": [
+        {"command": "life.commit", "label": "Take the service company offer", "message": "accept the first offer", "effects": {"money": 10, "career": -5, "peace": 5}, "set_flags": ["employed", "service_company"]},
+        {"command": "life.commit", "label": "Wait for the product company", "message": "wait for the product company", "effects": {"peace": -10}, "random": {"career": [-5, 15]}, "set_flags": ["employed", "product_company"]},
+        {"command": "life.commit", "label": "Apply for a master's abroad", "message": "go for a master's", "effects": {"money": -20, "career": 15, "family": -5}, "set_flags": ["masters", "employed"]},
+        {"command": "life.pull", "label": "Ask your seniors what they would do", "hint": "Senior: 'Service companies teach you discipline. Product companies teach you speed. Neither teaches you when to go home.'", "effects": {"network": 2}}
+      ]
+    },
+    {
+      "id": "campus_002_govt_job",
+      "title": "the government job exam",
+      "stage": "campus",
+      "min_age": 21, "max_age": 22,
+      "speaker": "Papa",
+      "text": "Your cousin cleared the PSU exam. Why don't you also try? Government job means security for life, beta.",
+      "options": [
+        {"command": "life.commit", "label": "Sit the exam to make them happy", "message": "sit the psu exam for papa", "effects": {"family": 10, "career": -5, "peace": -5}},
+        {"command": "life.commit", "label": "Tell them you want your own path", "message": "choose my own path", "effects": {"family": -10, "peace": 10, "integrity": 3}},
+        {"command": "life.stash", "label": "Say you'll think about it"}
+      ]
+    },
+    {
+      "id": "campus_003_edu_loan",
+      "title": "the education loan",
+      "stage": "campus",
+      "min_age": 22, "max_age": 23,
+      "speaker": "Bank SMS",
+      "text": "Your education loan EMI of Rs 12,000 starts next month. Your first salary is Rs 30,000.",
+      "options": [
+        {"command": "life.commit", "label": "Pay it off aggressively", "message": "pay the loan off fast", "effects": {"money": -10, "peace": 8}},
+        {"command": "life.commit", "label": "Pay the minimum and enjoy your first salary", "message": "minimum emi, enjoy life", "effects": {"peace": 5, "money": -3}, "delayed": {"years": 3, "event": "delayed_loan_catches_up"}}
+      ]
+    },
+    {
+      "id": "campus_004_first_day",
+      "title": "the first day at work",
+      "stage": "campus",
+      "min_age": 22, "max_age": 23,
+      "speaker": "Meera, your first manager",
+      "text": "Welcome to the team. One rule here: commit small, push often. A change nobody knows about is a change that can be lost. Same with life, honestly.",
+      "options": [
+        {"command": "life.commit", "label": "Volunteer for the release team", "message": "join the release team", "effects": {"career": 8, "health": -3}},
+        {"command": "life.commit", "label": "Focus on learning your own module", "message": "learn my module properly", "effects": {"career": 3, "peace": 5}},
+        {"command": "life.pull", "label": "Ask Meera what 'push' really means", "hint": "Meera: 'Pushing tells the people who depend on you: your manager, your family. Until you push, only you know.' (Tip: life.push saves your progress. If you die, life.clone restores your last push.)", "effects": {"network": 2}}
+      ]
+    },
+    {
+      "id": "campus_005_rohan_startup",
+      "title": "Rohan's startup",
+      "stage": "campus",
+      "min_age": 22, "max_age": 24,
+      "speaker": "Rohan, college best friend",
+      "text": "Bro, I'm quitting to build an ed-tech startup. I need a tech co-founder. No salary for a year, but 30% equity. Are you in?",
+      "options": [
+        {"command": "life.commit", "label": "Join Rohan full time", "message": "co-found with rohan", "effects": {"money": -20, "peace": 5}, "set_flags": ["startup"], "delayed": {"years": 2, "event": "delayed_startup_outcome"}},
+        {"command": "life.commit", "label": "Decline", "message": "say no to rohan", "effects": {"peace": -3, "network": -5}},
+        {"command": "life.commit", "label": "Help him on weekends", "message": "help rohan on weekends", "effects": {"health": -8, "career": 3, "network": 5}}
+      ]
+    },
+    {
+      "id": "campus_006_bond",
+      "title": "the bond period",
+      "stage": "campus",
+      "min_age": 23, "max_age": 24,
+      "speaker": "Recruiter",
+      "text": "A better offer: 40% more. But your current company has a 2-year bond, and breaking it costs Rs 1.5 lakh.",
+      "options": [
+        {"command": "life.commit", "label": "Break the bond", "message": "break the bond", "effects": {"money": -10, "career": 8}, "set_flags": ["job_hopper"]},
+        {"command": "life.commit", "label": "Serve the bond", "message": "serve the bond", "effects": {"career": -3, "peace": 3, "integrity": 5}}
+      ]
+    },
+    {
+      "id": "campus_007_far_city",
+      "title": "the transfer to Bengaluru",
+      "stage": "campus",
+      "min_age": 23, "max_age": 25,
+      "speaker": "HR",
+      "text": "You're being moved to a project in Bengaluru, 1,800 km from home. Amma cries on the phone.",
+      "options": [
+        {"command": "life.commit", "label": "Go", "message": "move to bengaluru", "effects": {"career": 8, "family": -8}, "set_flags": ["moved_city"]},
+        {"command": "life.remote", "label": "Go, and call home every evening", "message": "move, but call home daily", "effects": {"career": 6, "family": -2, "health": -2}, "set_flags": ["moved_city"]},
+        {"command": "life.commit", "label": "Ask to stay, even on a worse project", "message": "stay near home", "effects": {"family": 8, "career": -5, "money": -3}}
+      ]
+    },
+    {
+      "id": "early_008_fake_tests",
+      "title": "the failing tests",
+      "stage": "early_career",
+      "min_age": 24, "max_age": 26,
+      "speaker": "Project Manager",
+      "text": "The release is tomorrow. Two test suites are failing. 'Mark them passed. We'll fix it next sprint.'",
+      "options": [
+        {"command": "life.commit", "label": "Refuse", "message": "refuse to fake the tests", "effects": {"career": -10, "peace": 5, "integrity": 15}, "set_flags": ["refused_fake_tests"]},
+        {"command": "life.commit", "label": "Mark them passed", "message": "mark the tests passed", "effects": {"career": 8, "peace": -12, "integrity": -10}, "set_flags": ["faked_tests"]},
+        {"command": "life.commit", "label": "Escalate to Meera", "message": "escalate to meera", "effects": {"integrity": 10}, "random": {"career": [-15, 15]}}
+      ]
+    },
+    {
+      "id": "early_009_night_shift",
+      "title": "the night shift",
+      "stage": "early_career",
+      "min_age": 24, "max_age": 26,
+      "speaker": "Team Lead",
+      "text": "A night-shift support role has opened up. It pays 30% more.",
+      "options": [
+        {"command": "life.commit", "label": "Take the night shift", "message": "take the night shift", "effects": {"money": 12, "health": -15}, "delayed": {"years": 2, "event": "delayed_back_pain"}},
+        {"command": "life.commit", "label": "Stay on days", "message": "stay on the day shift", "effects": {"money": -3, "peace": 3}}
+      ]
+    },
+    {
+      "id": "early_010_hotfix",
+      "title": "the 2 a.m. outage",
+      "stage": "early_career",
+      "min_age": 25, "max_age": 27,
+      "speaker": "On-call alert",
+      "text": "2:07 a.m. Production is down. Your phone won't stop buzzing. You have a 102° fever.",
+      "options": [
+        {"command": "life.hotfix", "label": "Fix it yourself", "message": "hotfix at 2am with a fever", "effects": {"career": 10, "health": -10}},
+        {"command": "life.commit", "label": "Call Vikram to cover", "message": "ask vikram to cover", "effects": {"career": -4, "health": 5, "network": -3}},
+        {"command": "life.sleep", "label": "Switch off the phone", "message": "switch off and sleep", "effects": {"career": -10, "health": 8, "peace": -5}}
+      ]
+    },
+    {
+      "id": "early_011_upskill",
+      "title": "the weekend course",
+      "stage": "early_career",
+      "min_age": 25, "max_age": 27,
+      "speaker": "Team chat",
+      "text": "Everyone is learning cloud. A weekend course costs Rs 40,000 and every Saturday for three months.",
+      "options": [
+        {"command": "life.commit", "label": "Do the course", "message": "learn cloud on weekends", "effects": {"career": 10, "health": -5, "money": -6}, "set_flags": ["upskilled"]},
+        {"command": "life.commit", "label": "Keep weekends for rest", "message": "keep my weekends", "effects": {"health": 5, "career": -4}},
+        {"command": "life.fetch", "label": "Check if the company will pay", "hint": "HR: 'We reimburse 50%, but only if you stay two more years.'"}
+      ]
+    },
+    {
+      "id": "early_012_first_purchase",
+      "title": "the first bonus",
+      "stage": "early_career",
+      "min_age": 26, "max_age": 28,
+      "speaker": "Car showroom",
+      "text": "Your first big bonus has landed. 'Sir, zero down payment, easy EMI. You deserve it.'",
+      "options": [
+        {"command": "life.add", "label": "Buy the car on EMI", "message": "buy a car on emi", "effects": {"peace": 8, "money": -10}},
+        {"command": "life.commit", "label": "Save the bonus", "message": "save the bonus", "effects": {"money": 8}},
+        {"command": "life.commit", "label": "Send it home to your parents", "message": "send the bonus home", "effects": {"family": 10, "money": -6}}
+      ]
+    },
+    {
+      "id": "early_013_onsite",
+      "title": "the onsite offer",
+      "stage": "early_career",
+      "min_age": 26, "max_age": 28,
+      "speaker": "Delivery Manager",
+      "text": "Onsite opportunity: six months in Singapore, double salary. Your parents are getting older.",
+      "options": [
+        {"command": "life.commit", "label": "Go onsite", "message": "go onsite to singapore", "effects": {"career": 10, "money": 12, "family": -10}, "set_flags": ["went_onsite"]},
+        {"command": "life.commit", "label": "Let Vikram take it", "message": "let vikram go onsite", "effects": {"family": 8, "career": -8}},
+        {"command": "life.fetch", "label": "Ask a friend what onsite life is like", "hint": "Friend in Singapore: 'The money is great. Weekends are lonely. You'll call home more than you think.'"}
+      ]
+    },
+    {
+      "id": "early_014_credit",
+      "title": "the stolen credit",
+      "stage": "early_career",
+      "min_age": 26, "max_age": 28,
+      "speaker": "Quarterly review",
+      "text": "Vikram presents your design to the directors as his own. Everyone claps.",
+      "options": [
+        {"command": "life.commit", "label": "Confront him after the meeting", "message": "confront vikram", "effects": {"network": -6, "integrity": 8, "peace": 3}},
+        {"command": "life.commit", "label": "Let it go", "message": "let it go", "effects": {"peace": -8}},
+        {"command": "life.commit", "label": "Document it and tell your manager", "message": "document and escalate", "effects": {"career": 6, "network": -4}}
+      ]
+    },
+    {
+      "id": "early_015_switch",
+      "title": "the 40% hike",
+      "stage": "early_career",
+      "min_age": 27, "max_age": 28,
+      "speaker": "Recruiter",
+      "text": "A 40% hike if you switch. Your manager hints a promotion is coming 'soon'.",
+      "options": [
+        {"command": "life.commit", "label": "Switch jobs", "message": "switch for the hike", "effects": {"money": 12, "network": -4}, "set_flags": ["switched"]},
+        {"command": "life.commit", "label": "Stay for the promotion", "message": "stay for the promotion", "effects": {"peace": 3}, "random": {"career": [-5, 12]}},
+        {"command": "life.stash", "label": "Ask for a week to think"}
+      ]
+    },
+    {
+      "id": "delayed_loan_catches_up",
+      "title": "the loan catching up",
+      "delayed_only": true,
+      "speaker": "Bank",
+      "text": "The loan you went easy on has grown. Interest has added Rs 2 lakh.",
+      "options": [
+        {"command": "life.commit", "label": "Cut back and pay it down", "message": "cut back and repay", "effects": {"money": -10, "peace": -5}},
+        {"command": "life.commit", "label": "Ask Papa for help", "message": "ask papa to help with the loan", "effects": {"money": 5, "family": -5, "peace": -5}, "regret": "asked Papa to pay my loan"}
+      ]
+    },
+    {
+      "id": "delayed_startup_outcome",
+      "title": "Rohan's funding round",
+      "delayed_only": true,
+      "speaker": "Rohan",
+      "text": "The funding round is this week. Either we raise, or we shut down. I need you for one more push.",
+      "options": [
+        {"command": "life.commit", "label": "Stay the course", "message": "stay with the startup", "effects": {"health": -5}, "random": {"money": [-20, 30], "career": [-5, 15]}},
+        {"command": "life.commit", "label": "Quit and take a job", "message": "leave rohan's startup", "effects": {"money": 10, "network": -8}, "regret": "left Rohan before the funding round"}
+      ]
+    },
+    {
+      "id": "delayed_back_pain",
+      "title": "the back pain",
+      "delayed_only": true,
+      "speaker": "Your body",
+      "text": "Two years of nights have caught up with you. Your back won't let you sit for more than an hour.",
+      "options": [
+        {"command": "life.commit", "label": "Quit the night shift", "message": "quit nights for my back", "effects": {"money": -8, "health": 10}},
+        {"command": "life.commit", "label": "Painkillers and push on", "message": "painkillers and push on", "effects": {"money": 4, "health": -12}, "regret": "ignored my back"}
+      ]
+    }
+  ]
+}

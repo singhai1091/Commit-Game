@@ -1,0 +1,353 @@
+# COMMIT: An Engineer's Life — Game Design Document
+
+Dec 9, 2026 · Ankit Singhai · Draft v0.1
+
+Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
+
+## Overview
+
+**COMMIT** is a narrative life-simulation game: the player lives one engineer's life from campus placement to retirement through about 40 hard choices, and every choice costs something.
+
+**One-line pitch:** *Every engineer commits code. This game asks what you commit your life to.*
+
+| Item | Decision |
+| --- | --- |
+| Working title | COMMIT: An Engineer's Life (the word means both a code commit and a life commitment) |
+| Genre | Narrative choice game / life simulation (in the family of *Reigns*, *Papers, Please*, *Spent*) |
+| Session length | 45–90 minutes per full life; replayable for different paths and endings |
+| Target audience | Engineers aged 22–45, their families, students choosing engineering, especially in India and the Indian diaspora |
+| Platforms | PC first (Windows, Mac, Linux via itch.io and Steam), then Android; iOS later |
+| Engine | Godot 4 (free, exports to all target platforms) |
+| Price model | Free demo chapter + paid full game (see Business model) |
+
+**Vision:** a player should finish a run and say *"that was my life"* or *"that was my father's life"*, then share their ending summary.
+
+## Design pillars and the real-people connection
+
+The game connects to real people by being built from real engineers' stories and by ending with a life summary players recognise as their own.
+
+**Five design pillars**
+
+1. **No right answers.** Every option gains something and costs something. If one choice is obviously best, it gets rewritten.
+2. **True to life.** Details come from real engineers: the midnight production call, the EMI, the visa renewal, the parent's hospital bill. Specific beats dramatic.
+3. **Time is the real currency.** Money can be earned back; missed birthdays cannot. The game makes that visible.
+4. **Consequences arrive late.** Many choices pay off or hurt years later, the way real life does.
+5. **Reflection over winning.** There is no game-over screen for a "bad" life, only an honest summary of the life lived.
+
+**How it connects to real people**
+
+- **Built from real stories:** at least 30% of events are adapted from anonymous stories submitted by real engineers, credited in-game as "Based on a true story".
+- **"Was this you?" button:** after each true-story event, players can tap *This happened to me too*; the game shows how many others chose the same.
+- **Choice statistics:** after each decision, an optional screen shows what percentage of players chose each option.
+- **Shareable life summary:** the ending is a one-page card (career, family, health, regrets) designed to screenshot and share.
+- **Story submission:** an in-game link lets players submit their own story for future updates, so the community grows the game.
+- **Family mode (later):** a spouse or child plays the same life from their side, seeing the engineer's choices from the other end.
+
+## Player character, setting and cast
+
+The player is an Indian engineer whose career starts in India and may move abroad; the player chooses the name, gender and engineering branch at the start.
+
+**Player character**
+
+- **Customisable:** name, gender, hometown (metro or small town), and branch: Software/IT, Mechanical, Civil, or Electrical.
+- **Background roll:** family finances (tight, middle, comfortable) and one family expectation ("Get a government job", "Go abroad", "Be a doctor" that you didn't become). These shape early events.
+- **Branch changes flavour, not structure:** a civil engineer faces site-safety dilemmas where a software engineer faces production outages; the same life stages and stats apply.
+
+**Setting**
+
+- Starts in an Indian city (Pune, Bengaluru, Hyderabad, Chennai or a tier-2 town).
+- Possible moves: another Indian city, the Gulf, Singapore, Europe, or the US, each with its own events (visa renewals, loneliness, cost of living, kids' schooling, the "return to India?" question).
+- Time span: age 21 to 60, about 1990s-born generation, set in a lightly fictionalised present so no real company or person is named.
+
+**Supporting cast** (fictional, recurring)
+
+| Character | Role | What they pull you toward |
+| --- | --- | --- |
+| Amma / Papa | Parents | Stability, staying close, marriage, their health needs |
+| Partner | Spouse (met or arranged) | Shared time, their own career, where to live |
+| Kids (1–2) | Children | Presence, school fees, "you're always on your laptop" |
+| Rohan | College best friend | Startup offers, risk, honest advice |
+| Meera | First manager / mentor | Growth, ethics, loyalty |
+| Vikram | Rival colleague | Competition, office politics |
+| The Recruiter | Recurring caller | Better pay, relocation, contract roles |
+| The Body | Your own health, given a voice | Sleep, back pain, the doctor's warning |
+
+## Core gameplay loop
+
+Each turn is one year: an event card appears, the player picks an option, meters change, and the year advances until the character reaches 60.
+
+![Core loop: one turn = one year of life](images/core-loop.png)
+
+A full life is about 40 years and 120 cards; stage transitions show a short "what changed" screen between life stages.
+
+## Stats and resources
+
+Five life meters, each 0–100, drive every decision; raising one almost always lowers another, and any meter hitting 0 triggers a crisis event rather than game over.
+
+| Meter | Represents | Starts at | Drifts each year | Crisis at 0 |
+| --- | --- | --- | --- | --- |
+| Money | Savings, EMIs, financial safety | 20 (tight) / 35 / 50 (comfortable) | − living costs, + salary | Debt crisis: forced job change or selling assets |
+| Career | Skills, title, reputation | 30 | −3 if no learning (skills go stale) | Layoff or demotion |
+| Family | Closeness with parents, partner, kids | 60 | −5 if family time skipped | Partner ultimatum / estranged child |
+| Health | Body and mind, sleep, stress | 80 | −2 per year after 35, −5 in high-stress years | Hospitalisation event, forced break |
+| Peace | Meaning, self-respect, happiness | 50 | Moves with ethics choices and regrets | Burnout: lose a year to recovery |
+
+**Hidden values** (not shown, but they shape later events)
+
+- **Integrity:** goes up when you speak up or refuse shortcuts; unlocks the "respected leader" path and certain endings.
+- **Network:** goes up with helping colleagues and staying in touch; brings job offers in hard times.
+- **Regret log:** a list of specific missed moments (a birthday, a parent's last call) shown in the ending summary.
+
+**Design rules for stats**
+
+- A typical choice moves 2 meters: one up 5–15, one down 5–15.
+- Show direction arrows before choosing, not exact numbers, so players weigh choices emotionally rather than doing maths.
+- Meters above 90 also cause events (too much career focus triggers "Who are you outside work?").
+
+## Life stages
+
+Six life stages give the game its structure; each has its own themes, characters and decisions.
+
+![Life stages: 6 stages, ages 21–60](images/life-stages.png)
+
+Each stage opens with a short scene and closes with a one-screen recap of what changed in the five meters.
+
+## Decision catalogue
+
+Forty key decisions form the spine of every life; around 80 smaller events and random events fill the gaps between them. Arrows show the main effect: ↑ up, ↓ down.
+
+| # | Stage | Dilemma | Choice A | Choice B | Choice C |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Campus | First offer: service company now or wait for product company | Take it: Money ↑, Career ↓ | Wait and prepare: Peace ↓, Career ↑ later | Do a master's: Money ↓↓, Career ↑↑ |
+| 2 | Campus | Parents want a government job | Sit the exam for them: Family ↑, Career ↓ | Follow your path: Family ↓, Peace ↑ | |
+| 3 | Campus | Education loan repayment | Pay aggressively: Money ↓, Peace ↑ | Minimum payments, enjoy life: Peace ↑ now, Money ↓ later | |
+| 4 | Campus | Friend Rohan asks you to co-found a startup | Join: Money ↓↓, Career ? (random) | Decline: safe, Network ↓ | Help on weekends: Health ↓ |
+| 5 | Campus | Bond period vs better offer | Break bond, pay penalty: Money ↓, Career ↑ | Serve the bond: Integrity ↑, Career ↓ | |
+| 6 | Campus | Move to a far city for the job | Go: Career ↑, Family ↓ | Stay local, lower pay: Family ↑, Money ↓ | |
+| 7 | Early career | Manager asks you to fake test results to meet a deadline | Refuse: Integrity ↑, Career ↓ | Comply quietly: Career ↑, Peace ↓ | Escalate to Meera: Career ?, Integrity ↑ |
+| 8 | Early career | Night-shift support role pays 30% more | Take it: Money ↑, Health ↓↓ | Decline: Money ↓ | |
+| 9 | Early career | Learn a new tech on weekends | Yes: Career ↑, Health ↓ | Rest: Health ↑, skills drift | |
+| 10 | Early career | First big purchase: bike/car on EMI | Buy: Peace ↑, Money ↓ | Save: Money ↑ | Send money home instead: Family ↑, Money ↓ |
+| 11 | Early career | Onsite opportunity abroad for 6 months | Go: Career ↑, Money ↑, Family ↓ | Let Vikram take it: Family ↑, Career ↓ | |
+| 12 | Early career | Colleague takes credit for your work | Confront: Integrity ↑, Network ↓ | Let it go: Peace ↓ | Document and tell manager: Career ↑, Network ↓ |
+| 13 | Early career | Switch jobs for a 40% hike | Switch: Money ↑, Network ↓ | Stay for promotion: Career ? | |
+| 14 | Settling down | Marriage: arranged by family or wait for love | Agree to meet matches: Family ↑ | Wait: Peace ?, Family ↓ | |
+| 15 | Settling down | Partner gets an offer in another city | Move for them: Family ↑, Career ↓ | Ask them to decline: Family ↓↓ | Long distance: Health ↓, Money ↑ |
+| 16 | Settling down | Buy a flat on a 20-year loan | Buy: Peace ↑, Money ↓↓ locked in | Keep renting and investing: Money ↑, Family pressure ↓ | |
+| 17 | Settling down | Wedding budget: lavish or simple | Lavish: Family ↑, Money ↓↓ | Simple: Money ↑, Family ↓ | |
+| 18 | Settling down | Release is the same week your first child is due | Take leave: Family ↑↑, Career ↓ | Work remotely from hospital: both partly, Health ↓ | Ship the release: Career ↑, Regret logged |
+| 19 | Settling down | Parent has a health scare back home | Fly home for a month: Family ↑, Career ↓ | Send money, visit briefly: Money ↓, Peace ↓ | |
+| 20 | Settling down | Move abroad permanently (Singapore/US/Gulf) | Go: Money ↑, Career ↑, Family ↓ | Stay in India: Family ↑, Peace ↑ | |
+| 21 | Mid-career | Layoff wave: you survive, your team member doesn't | Fight for them: Integrity ↑, Career ↓ | Stay quiet: Peace ↓ | Refer them elsewhere: Network ↑ |
+| 22 | Mid-career | Management track or stay technical | Manager: Money ↑, Peace ? | Architect: Career ↑, Money flat | |
+| 23 | Mid-career | Child says "you're always on your laptop" | Block evenings for family: Family ↑, Career ↓ | Promise later: Regret logged | |
+| 24 | Mid-career | Doctor warns about BP and weight | Change lifestyle: Health ↑, time ↓ | Ignore: Health ↓ delayed | |
+| 25 | Mid-career | Contract role: high pay, no security | Take it: Money ↑↑, Peace ↓ | Stay permanent: stability | |
+| 26 | Mid-career | Kids' school: expensive international or local | International: Money ↓↓, Family ↑ | Local: Money ↑, Family ? | |
+| 27 | Mid-career | A risky investment pitched by a bank RM | Invest: Money ? (random) | Decline, keep FD: Money steady | |
+| 28 | Mid-career | Partner wants to restart their career; who handles home? | Share equally: Family ↑, Career ↓ | You focus on work: Family ↓ | |
+| 29 | Peak | Big promotion requires relocation | Accept: Career ↑↑, Family ↓↓ | Decline: Peace ↑, Career plateaus | |
+| 30 | Peak | Discover a safety/security flaw your company wants buried | Whistleblow: Integrity ↑↑, Career ↓↓ | Fix quietly: Peace ↓ | Bury it: Money ↑, Peace ↓↓ |
+| 31 | Peak | Aging parents need daily care | Move them in: Family ↑, Money ↓ | Hire a carer: Money ↓↓ | Move back home: Career ↓, Family ↑↑ |
+| 32 | Peak | Burnout signs | Sabbatical: Health ↑↑, Money ↓ | Push through: Career ↑, crisis risk | |
+| 33 | Peak | Return to India after years abroad | Return: Family ↑, Money ↓ | Stay: Money ↑, Peace ? | |
+| 34 | Peak | Child wants to study art, not engineering | Support: Family ↑, Peace ↑ | Push engineering: Family ↓ | |
+| 35 | Peak | Start your own company at 45 | Do it: Money ?, Peace ? | Stay: safe | Mentor startups instead: Network ↑ |
+| 36 | Legacy | Younger engineers ask you to mentor | Give time: Peace ↑, Network ↑ | Too busy: Career ↑ | |
+| 37 | Legacy | Early retirement at 52 or work till 60 | Retire: Health ↑, Money ↓ | Keep working: Money ↑, Health ↓ | |
+| 38 | Legacy | Parent's final days: you're abroad on a project | Leave now: Family ↑↑ | Finish first: Regret logged (permanent) | |
+| 39 | Legacy | Child's wedding or a career-defining conference | Wedding prep fully: Family ↑ | Attend both, half-present: Health ↓ | |
+| 40 | Legacy | What do you tell your child about engineering? | "Follow the money" | "Follow your heart" | "Learn from my mistakes" (unlocks reflective ending) |
+
+## Consequences, delayed effects and random events
+
+About a third of choices have a delayed effect that surfaces 2–15 in-game years later, and random life events make each run different.
+
+**Delayed consequences (examples)**
+
+- Skipped the doctor's warning at 36 → heart scare at 44, forced 3-month break.
+- Helped a laid-off teammate at 34 → at 48, they are a director and offer you a role when you are laid off.
+- Missed many family evenings → at 50, your teenage child won't talk to you; a repair storyline opens.
+- Refused to fake test results at 25 → at 40, an audit clears you while others are fired.
+- Invested in Rohan's startup → 50% chance it fails, 15% chance of a big payout at 45.
+
+**Random life events** (drawn from a weighted deck each year)
+
+| Type | Examples | Frequency |
+| --- | --- | --- |
+| Economy | Recession, layoffs, hiring boom, currency fall | 1 in 5 years |
+| Family | Sibling's wedding, a new baby, a parent's illness | 1 in 3 years |
+| Health | Back pain, accident, pandemic lockdown | 1 in 6 years |
+| Luck | Viral open-source project, bonus, a recruiter's dream offer | 1 in 8 years |
+| Life | Old friend reconnects, a reunion, a funeral | 1 in 4 years |
+
+**Memory system:** the game tracks flags (e.g. `missed_first_birthday`, `helped_teammate`, `moved_abroad`) that later events reference by name, so the story remembers what you did.
+
+## Endings and the life summary
+
+The game has 12 named endings chosen from final meter values, hidden values and key flags, and every run closes with a shareable life summary card.
+
+| Ending | Main condition | Tone |
+| --- | --- | --- |
+| The Balanced Life | All five meters between 50 and 80 | Quiet contentment |
+| The Corner Office | Career > 90, Family < 40 | Success with an empty house |
+| The Family Engineer | Family > 85, Career < 50 | Rich in love, modest title |
+| The Founder | Started a company and it succeeded | Triumph with scars |
+| The Founder Who Tried | Started a company and it failed, Peace > 60 | No regrets |
+| The Homecoming | Returned to India, Family > 70 | Roots found again |
+| The NRI Dream | Stayed abroad, Money > 85 | Comfortable but far away |
+| The Whistleblower | Exposed the flaw, Integrity very high | Respected, costly |
+| The Mentor | Mentored often, Network high | Legacy through people |
+| The Burnout | Burnout crisis twice | A warning |
+| The Second Chance | Low Family mid-game, repaired by the end | Redemption |
+| The Reflective Engineer | Choice 40 "Learn from my mistakes" + 3 or more regrets | Bittersweet wisdom |
+
+**Life summary card** (shown at the end, exportable as an image)
+
+- Final title and years worked; cities lived in.
+- Five meter bars at age 60.
+- Three proudest moments and three regrets (from the regret log).
+- Family line: e.g. "Attended 19 of 24 children's birthdays."
+- One closing line written by the game, e.g. *"You built systems that ran for years. Your daughter still remembers the night you came home early."*
+- Comparison: "62% of players also chose career over the onsite birthday."
+
+## Real stories pipeline
+
+Target: 50 real stories collected before full content writing starts, with at least 12 adapted into the first release.
+
+1. **Collect:** a 5-minute anonymous form (Google Form or Tally) shared on LinkedIn, WhatsApp groups, alumni groups and Reddit (r/developersIndia, r/cscareerquestions). Questions: your hardest choice, what you chose, what it cost, what you'd tell your younger self, age and branch.
+2. **Consent:** a checkbox giving permission to adapt the story; no names, employers or identifiable details are used.
+3. **Anonymise:** change names, cities, companies and exact numbers; keep the emotional truth.
+4. **Adapt:** turn each story into an event card: setup (2–3 lines), 2–3 choices, effects, and one delayed consequence.
+5. **Validate:** show the adapted card to 2–3 engineers and ask "Does this feel real?" Rewrite anything that feels fake.
+6. **Credit:** mark the card "Based on a true story" and list contributors (by chosen nickname) in the credits.
+7. **Keep collecting after launch:** an in-game "Share your story" link feeds free content updates.
+
+## Art, audio and UI direction
+
+The look is warm, hand-illustrated 2D with a muted palette that shifts with the player's mood, so a small team can produce it.
+
+**Art**
+
+- Style: flat 2D illustration, soft colours, expressive faces; think a picture-book for adults.
+- Assets needed for v1: about 12 character portraits (3 ages each for main characters), 15 backgrounds (hostel room, office desk, site, hospital, airport, home at night, parents' home), and UI icons.
+- Palette shifts: warm tones when Family and Peace are high, cold blue-grey when Health or Peace are low.
+- Sourcing options: commission an illustrator (Fiverr/ArtStation), use licensed asset packs, or AI-assisted concepts redrawn by an artist.
+
+**Audio**
+
+- Calm piano and lo-fi score, with Indian instruments (sitar, flute, tabla) for home and family scenes.
+- Ambient sound per location: keyboard clicks, office AC hum, rain, pressure cooker whistle, airport announcements.
+- Sources: royalty-free libraries first; a commissioned main theme later.
+
+**UI**
+
+- Event card in the centre with a character portrait; 2–3 choice buttons below; five meter bars at the top.
+- Year and age shown as a "commit log" timeline at the side (e.g. `2031: commit -m "moved to Singapore"`).
+- Mouse, keyboard and touch support; text size options; English first, Hindi second.
+
+## Technical plan
+
+The game is built in Godot 4 with all story content stored as JSON data files, so writers can add events without touching code.
+
+**Architecture**
+
+- **GameState:** current age, stage, five meters, hidden values, flags, regret log.
+- **EventManager:** picks the next event by stage, conditions and weights; queues delayed consequences.
+- **UI scenes:** title, character creation, event card, stage transition, ending summary.
+- **SaveSystem:** autosave after every choice to a local JSON file; 3 save slots.
+- **Analytics (opt-in):** anonymous choice counts sent to a small backend to power the "% of players chose" screens.
+
+**Event data format (example)**
+
+```json
+{
+  "id": "early_007_fake_tests",
+  "stage": "early_career",
+  "true_story": true,
+  "conditions": { "min_age": 24, "requires_flags": [] },
+  "speaker": "manager",
+  "text": "The release is tomorrow. Two test suites are failing. Your manager says: 'Mark them passed. We'll fix it next sprint.'",
+  "choices": [
+    { "label": "Refuse", "effects": { "career": -10, "integrity": 15 }, "set_flags": ["refused_fake_tests"] },
+    { "label": "Mark them passed", "effects": { "career": 8, "peace": -12 }, "delayed": { "years": 15, "event": "audit_exposes_you" } },
+    { "label": "Escalate to Meera", "effects": { "integrity": 10 }, "random": { "career": [-15, 15] } }
+  ]
+}
+```
+
+**Platforms and tools**
+
+| Need | Tool | Cost |
+| --- | --- | --- |
+| Engine | Godot 4 | Free |
+| Version control | Git + GitHub (private repo) | Free |
+| Writing and branching | JSON files, later a simple in-house editor or Google Sheets export | Free |
+| Art | Krita / Figma / commissioned artist | Free to moderate |
+| Audio | Royalty-free libraries, Audacity | Free to low |
+| Builds | Godot export templates: Windows, macOS, Linux, Android (iOS needs a Mac) | Free |
+
+## Business model and release plan
+
+Release a free demo (Campus + Early Career stages) first, then sell the full game for about US$4.99 with regional pricing (around ₹199 in India).
+
+**Release order**
+
+1. **itch.io:** free demo, then the paid full game; free to publish, fastest feedback.
+2. **Steam:** store page and wishlists opened 3–4 months before launch; US$100 Steam Direct fee per game, recouped after US$1,000 in revenue ([Steamworks](https://partner.steamgames.com/doc/gettingstarted/appfee)).
+3. **Google Play:** one-time US$25 developer fee; new personal accounts must first run a closed test with at least 12 testers.
+4. **Apple App Store (later):** US$99 per year developer programme, and builds need a Mac.
+
+**Store fees to plan for:** Steam keeps 30% of sales; Google Play and Apple keep 15% for small developers under their reduced-fee programmes.
+
+**No ads, no pay-to-win.** Optional later: paid "Life Packs" of new stories (e.g. Doctor's Life, Teacher's Life) and a free community story update each quarter.
+
+**Marketing**
+
+- Share short clips of dilemmas on LinkedIn, Instagram Reels and YouTube Shorts: "What would you choose?" posts invite comments from real engineers.
+- Post the shareable ending card; each share is free advertising.
+- Reach engineering colleges, alumni networks and tech communities; offer free keys to story contributors.
+
+## Scope, milestones and risks
+
+Working part-time, version 1.0 is a 6–8 month project; the first playable prototype is the gate before any money is spent on art.
+
+**Milestones** (part-time pace, starting December 2026)
+
+1. **Game Design Document done:** December 2026 (this document).
+2. **Story collection form live, 20+ stories:** January 2027.
+3. **Godot project set up, core systems working:** January 2027.
+4. **Playable prototype** (Campus + Early Career, 15 events, placeholder art): February 2027.
+5. **Gate — prototype playtest with 10–20 engineers:** go ahead only if most say "this feels real".
+6. **Full content** (40 key decisions, about 80 events, 12 endings): March–May 2027.
+7. **Art, audio, UI polish:** May–June 2027.
+8. **itch.io demo + Steam page with wishlists:** June 2027.
+9. **Full release on itch.io and Steam:** August 2027; Android after.
+
+**Version 1.0 scope**
+
+- In: 6 life stages, 4 branches (flavour text), 5 meters, 40 key decisions, about 80 events, 12 endings, life summary card, English.
+- Out (later updates): Family mode, Hindi and other languages, iOS, "Life Packs", online story submission inside the game.
+
+**Risks**
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| Writing too much content | Release never ships | Lock v1 scope; ship the demo first |
+| Stories feel preachy or fake | Players don't connect | Real stories + validation by engineers |
+| One choice always best | Game feels solved | Balance spreadsheet; playtest stats |
+| Art costs grow | Budget overrun | Small cast, reusable backgrounds, asset packs |
+| Part-time time limits | Delays | Monthly milestones, small weekly goals |
+| Sensitive topics (layoffs, death, health) | Distress for some players | Content note at start; handle with care |
+
+## Open questions and assumptions
+
+These assumptions were made for this draft; each can be changed before prototyping starts.
+
+- [ ] Main branch for v1: Software/IT first, with Mechanical, Civil and Electrical as flavour text — or one branch only to cut scope?
+- [ ] Setting: Indian engineer with an optional move abroad — keep, or make it global from the start?
+- [ ] Platform priority: PC (itch.io, Steam) first, then Android — confirm.
+- [ ] Final title: keep "COMMIT" or choose another?
+- [ ] Price: US$4.99 / ₹199 with a free demo — or fully free with optional donations?
+- [ ] Team: solo with Claude, or bring in an artist and a second writer?
+- [ ] Tone: hopeful and bittersweet (current) — or more humorous?

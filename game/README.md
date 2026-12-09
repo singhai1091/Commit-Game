@@ -6,7 +6,11 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
-## Adventure mode (new, v0.4)
+## Player setup (new, v0.5)
+
+After the title screen: pick a look and name, then either a **quick-start character** (Fresher from Pune, Mid-career in Bengaluru, NRI engineer abroad), **Make it me** (5 optional steps covering 51 factors: home, where you live now, education, work, earnings, savings, loans, spending, insurance, family, lifestyle, goals, risk), or **Just play**. A summary shows your starting meters and the reason for each. Answers set starting meters and flags that unlock profile events (work-pass renewal for NRIs, school meeting for parents, parents' medical bills). Everyone starts at 21 for now. Field definitions: `data/profile_fields.json`; presets: `data/presets.json`.
+
+## Adventure mode (v0.4)
 
 The title screen now starts **Play the adventure**: a side-scrolling level where you run and jump with your cartoon character.
 

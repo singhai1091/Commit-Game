@@ -1,0 +1,536 @@
+{
+ "screens": [
+  "You and home",
+  "Now and education",
+  "Work and earnings",
+  "Money",
+  "Family, lifestyle and goals"
+ ],
+ "fields": [
+  {
+   "id": "start_age",
+   "screen": 1,
+   "area": "You",
+   "label": "Starting age",
+   "type": "choice",
+   "options": [
+    "21 (start of career)"
+   ],
+   "help": "Starting at your real age comes with the later life stages.",
+   "default": 0
+  },
+  {
+   "id": "home_country",
+   "screen": 1,
+   "area": "Where you're from",
+   "label": "Home country",
+   "type": "choice",
+   "options": [
+    "India",
+    "Nepal",
+    "Bangladesh",
+    "Sri Lanka",
+    "Other"
+   ],
+   "default": 0
+  },
+  {
+   "id": "home_state",
+   "screen": 1,
+   "area": "Where you're from",
+   "label": "Home state",
+   "type": "text",
+   "default": "Madhya Pradesh"
+  },
+  {
+   "id": "home_city",
+   "screen": 1,
+   "area": "Where you're from",
+   "label": "Home city",
+   "type": "text",
+   "default": "Indore"
+  },
+  {
+   "id": "city_type",
+   "screen": 1,
+   "area": "Where you're from",
+   "label": "City type",
+   "type": "choice",
+   "options": [
+    "Tier-2 city",
+    "Metro",
+    "Small town"
+   ],
+   "default": 0
+  },
+  {
+   "id": "country_now",
+   "screen": 2,
+   "area": "Where you live now",
+   "label": "Country now",
+   "type": "choice",
+   "options": [
+    "India",
+    "Singapore",
+    "UAE",
+    "Germany",
+    "UK",
+    "USA",
+    "Other"
+   ],
+   "default": 0
+  },
+  {
+   "id": "city_now",
+   "screen": 2,
+   "area": "Where you live now",
+   "label": "City now",
+   "type": "text",
+   "default": "Pune"
+  },
+  {
+   "id": "residency",
+   "screen": 2,
+   "area": "Where you live now",
+   "label": "Residency status",
+   "type": "choice",
+   "options": [
+    "Resident",
+    "NRI",
+    "Returning to India"
+   ],
+   "default": 0
+  },
+  {
+   "id": "degree",
+   "screen": 2,
+   "area": "Education",
+   "label": "Degree",
+   "type": "choice",
+   "options": [
+    "B.Tech",
+    "B.E.",
+    "M.Tech",
+    "MCA",
+    "MBA",
+    "Diploma"
+   ],
+   "default": 0
+  },
+  {
+   "id": "branch",
+   "screen": 2,
+   "area": "Education",
+   "label": "Branch",
+   "type": "choice",
+   "options": [
+    "Computer Science / IT",
+    "Mechanical",
+    "Civil",
+    "Electrical",
+    "Electronics (ECE)"
+   ],
+   "default": 0
+  },
+  {
+   "id": "college_tier",
+   "screen": 2,
+   "area": "Education",
+   "label": "College tier",
+   "type": "choice",
+   "options": [
+    "Tier 2",
+    "Tier 1",
+    "Tier 3"
+   ],
+   "default": 0
+  },
+  {
+   "id": "higher_studies",
+   "screen": 2,
+   "area": "Education",
+   "label": "Higher studies",
+   "type": "choice",
+   "options": [
+    "None",
+    "Master's",
+    "MBA"
+   ],
+   "default": 0
+  },
+  {
+   "id": "company_type",
+   "screen": 3,
+   "area": "Work",
+   "label": "Company type",
+   "type": "choice",
+   "options": [
+    "Service",
+    "Product",
+    "Startup",
+    "Government",
+    "Consulting",
+    "Freelance"
+   ],
+   "default": 0
+  },
+  {
+   "id": "role",
+   "screen": 3,
+   "area": "Work",
+   "label": "Role",
+   "type": "choice",
+   "options": [
+    "Developer",
+    "QA",
+    "DevOps",
+    "Business analyst",
+    "Product owner",
+    "Manager",
+    "Site engineer",
+    "Design engineer"
+   ],
+   "default": 0
+  },
+  {
+   "id": "experience",
+   "screen": 3,
+   "area": "Work",
+   "label": "Years of experience",
+   "type": "number",
+   "min": 0,
+   "max": 40,
+   "step": 1,
+   "default": 0
+  },
+  {
+   "id": "employment_type",
+   "screen": 3,
+   "area": "Work",
+   "label": "Employment type",
+   "type": "choice",
+   "options": [
+    "Permanent",
+    "Contract"
+   ],
+   "default": 0
+  },
+  {
+   "id": "work_hours",
+   "screen": 3,
+   "area": "Work",
+   "label": "Work hours per week",
+   "type": "number",
+   "min": 20,
+   "max": 90,
+   "step": 1,
+   "default": 45
+  },
+  {
+   "id": "salary",
+   "screen": 3,
+   "area": "Earnings",
+   "label": "Monthly salary",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "bonus_months",
+   "screen": 3,
+   "area": "Earnings",
+   "label": "Yearly bonus (months of salary)",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 0.5,
+   "default": 0
+  },
+  {
+   "id": "savings",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Bank savings",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "fd",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Fixed deposits",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "pf",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "PF / PPF",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "sip",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Mutual fund SIP per month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "stocks",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Stocks",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "gold",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Gold",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "property_value",
+   "screen": 4,
+   "area": "Savings and investments",
+   "label": "Property value (0 if none)",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "emi_education",
+   "screen": 4,
+   "area": "Loans",
+   "label": "Education loan EMI / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "emi_home",
+   "screen": 4,
+   "area": "Loans",
+   "label": "Home loan EMI / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "emi_car",
+   "screen": 4,
+   "area": "Loans",
+   "label": "Car loan EMI / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "emi_personal",
+   "screen": 4,
+   "area": "Loans",
+   "label": "Personal loan EMI / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "rent",
+   "screen": 4,
+   "area": "Monthly spending",
+   "label": "Rent / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "living",
+   "screen": 4,
+   "area": "Monthly spending",
+   "label": "Living costs / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "sent_home",
+   "screen": 4,
+   "area": "Monthly spending",
+   "label": "Money sent home / month",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "health_insurance",
+   "screen": 4,
+   "area": "Insurance",
+   "label": "Health insurance",
+   "type": "yesno",
+   "default": false
+  },
+  {
+   "id": "life_cover",
+   "screen": 4,
+   "area": "Insurance",
+   "label": "Life cover",
+   "type": "yesno",
+   "default": false
+  },
+  {
+   "id": "marital",
+   "screen": 5,
+   "area": "Family",
+   "label": "Marital status",
+   "type": "choice",
+   "options": [
+    "Single",
+    "Engaged",
+    "Married"
+   ],
+   "default": 0
+  },
+  {
+   "id": "partner_works",
+   "screen": 5,
+   "area": "Family",
+   "label": "Partner works",
+   "type": "yesno",
+   "default": false
+  },
+  {
+   "id": "kids",
+   "screen": 5,
+   "area": "Family",
+   "label": "Number of kids",
+   "type": "number",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  {
+   "id": "kids_ages",
+   "screen": 5,
+   "area": "Family",
+   "label": "Kids' ages",
+   "type": "text",
+   "default": ""
+  },
+  {
+   "id": "parents_age",
+   "screen": 5,
+   "area": "Family",
+   "label": "Parents' age",
+   "type": "number",
+   "min": 35,
+   "max": 95,
+   "step": 1,
+   "default": 52
+  },
+  {
+   "id": "parents_depend",
+   "screen": 5,
+   "area": "Family",
+   "label": "Parents depend on you",
+   "type": "yesno",
+   "default": false
+  },
+  {
+   "id": "siblings",
+   "screen": 5,
+   "area": "Family",
+   "label": "Siblings",
+   "type": "number",
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "default": 1
+  },
+  {
+   "id": "fitness",
+   "screen": 5,
+   "area": "Lifestyle",
+   "label": "Fitness (1-5)",
+   "type": "slider",
+   "default": 3
+  },
+  {
+   "id": "sleep",
+   "screen": 5,
+   "area": "Lifestyle",
+   "label": "Sleep (1-5)",
+   "type": "slider",
+   "default": 3
+  },
+  {
+   "id": "stress",
+   "screen": 5,
+   "area": "Lifestyle",
+   "label": "Stress (1-5)",
+   "type": "slider",
+   "default": 2
+  },
+  {
+   "id": "target_salary",
+   "screen": 5,
+   "area": "Goals",
+   "label": "Target monthly salary",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "home_by_age",
+   "screen": 5,
+   "area": "Goals",
+   "label": "Buy a home by age (0 = no plan)",
+   "type": "number",
+   "min": 0,
+   "max": 70,
+   "step": 1,
+   "default": 0
+  },
+  {
+   "id": "kids_fund",
+   "screen": 5,
+   "area": "Goals",
+   "label": "Kids' education fund goal",
+   "type": "money",
+   "default": 0
+  },
+  {
+   "id": "retire_age",
+   "screen": 5,
+   "area": "Goals",
+   "label": "Retirement age",
+   "type": "number",
+   "min": 40,
+   "max": 75,
+   "step": 1,
+   "default": 58
+  },
+  {
+   "id": "settle",
+   "screen": 5,
+   "area": "Goals",
+   "label": "Where to settle",
+   "type": "choice",
+   "options": [
+    "Undecided",
+    "Stay where I am",
+    "Move back home",
+    "Move abroad"
+   ],
+   "default": 0
+  },
+  {
+   "id": "risk",
+   "screen": 5,
+   "area": "Risk appetite",
+   "label": "Risk appetite",
+   "type": "choice",
+   "options": [
+    "Balanced",
+    "Play it safe",
+    "Take risks"
+   ],
+   "default": 0
+  }
+ ]
+}

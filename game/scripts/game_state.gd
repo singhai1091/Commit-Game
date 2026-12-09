@@ -22,6 +22,9 @@ var clones_left := MAX_CLONES
 var scars: Array = []
 var last_push := {}
 var look := 0
+var profile := {}
+var profile_reasons: Array = []
+const CURRENCIES := {"India": "INR", "Singapore": "SGD", "UAE": "AED", "Germany": "EUR", "UK": "GBP", "USA": "USD", "Other": ""}
 
 
 func new_life(n: String, br: String) -> void:
@@ -190,3 +193,108 @@ func _snapshot() -> Dictionary:
 		"used_events": used_events.duplicate(true),
 		"delayed": delayed.duplicate(true),
 	}
+
+
+# ================================================================ player profile ("Make it me")
+
+func p(key: String, fallback = 0):
+	return profile.get(key, fallback)
+
+
+func currency() -> String:
+	return CURRENCIES.get(String(p("country_now", "India")), "")
+
+
+func city_now() -> String:
+	var c := String(p("city_now", ""))
+	return c if c != "" else String(p("country_now", "India"))
+
+
+## Sets starting meters and flags from the profile, with a reason for each meter.
+func apply_profile() -> void:
+	if profile.is_empty():
+		return
+	profile_reasons = []
+	var salary := float(p("salary", 0))
+	var assets := float(p("savings")) + float(p("fd")) + float(p("pf")) + float(p("sip")) * 12.0 + float(p("stocks")) + float(p("gold"))
+	var emi := float(p("emi_education")) + float(p("emi_home")) + float(p("emi_car")) + float(p("emi_personal"))
+	var spend := float(p("rent")) + float(p("living")) + float(p("sent_home"))
+
+	# Money
+	if salary > 0.0:
+		var months := assets / salary
+		var emi_ratio := emi / salary
+		var spare := (salary - emi - spend) / salary
+		var money := 30.0 + minf(months, 24.0) * 1.2 - emi_ratio * 40.0 + spare * 20.0
+		if float(p("property_value")) > 0.0:
+			money += 5.0
+		meters["money"] = clampi(int(money), 5, 95)
+		finances = "tight" if meters["money"] < 30 else ("comfortable" if meters["money"] > 60 else "middle")
+		profile_reasons.append(["money", "%s of salary saved, EMIs take %d%% of pay, %d%% left over each month" % ["%.1f months" % months, int(emi_ratio * 100), int(maxf(spare, 0.0) * 100)]])
+	else:
+		profile_reasons.append(["money", "No salary yet: family finances are %s" % finances])
+
+	# Career
+	var tier := {"Tier 1": 10, "Tier 2": 5, "Tier 3": 0}
+	var higher := {"None": 0, "Master's": 6, "MBA": 8}
+	var yrs := float(p("experience"))
+	meters["career"] = clampi(int(25.0 + minf(yrs, 30.0) * 1.5 + tier.get(p("college_tier", "Tier 2"), 5) + higher.get(p("higher_studies", "None"), 0)), 5, 95)
+	profile_reasons.append(["career", "%d years of experience, %s college, %s" % [int(yrs), p("college_tier", "Tier 2"), String(p("higher_studies", "None")).to_lower() if p("higher_studies", "None") != "None" else "no higher studies"]])
+
+	# Family
+	var fam := 55.0
+	var why := []
+	if p("marital", "Single") == "Married":
+		fam += 5.0
+		why.append("married")
+	if int(p("kids")) > 0:
+		fam += 3.0 * int(p("kids"))
+		why.append("%d kid(s)" % int(p("kids")))
+	if float(p("sent_home")) > 0.0:
+		fam += 5.0
+		why.append("you send money home")
+	if p("country_now", "India") != p("home_country", "India"):
+		fam -= 8.0
+		why.append("you live far from home")
+	if bool(p("parents_depend", false)):
+		why.append("parents depend on you")
+	meters["family"] = clampi(int(fam), 5, 95)
+	profile_reasons.append(["family", ", ".join(PackedStringArray(why)) if not why.is_empty() else "single, close to home"])
+
+	# Health
+	var hours := float(p("work_hours", 45))
+	meters["health"] = clampi(int(30.0 + float(p("fitness", 3)) * 8.0 + float(p("sleep", 3)) * 5.0 - maxf(0.0, hours - 45.0)), 5, 95)
+	profile_reasons.append(["health", "fitness %d/5, sleep %d/5, %d-hour work weeks" % [int(p("fitness", 3)), int(p("sleep", 3)), int(hours)]])
+
+	# Peace
+	var peace := 75.0 - float(p("stress", 2)) * 9.0
+	var pw := ["stress %d/5" % int(p("stress", 2))]
+	if bool(p("health_insurance", false)):
+		peace += 3.0
+		pw.append("health insurance")
+	if bool(p("life_cover", false)):
+		peace += 2.0
+		pw.append("life cover")
+	if salary > 0.0 and emi / salary > 0.4:
+		peace -= 8.0
+		pw.append("heavy EMIs")
+	meters["peace"] = clampi(int(peace), 5, 95)
+	profile_reasons.append(["peace", ", ".join(PackedStringArray(pw))])
+
+	# Flags that decide which events can appear
+	if p("country_now", "India") != "India" or p("residency", "Resident") == "NRI":
+		flags["nri"] = true
+	if int(p("kids")) > 0:
+		flags["has_kids"] = true
+	if p("marital", "Single") == "Married":
+		flags["married"] = true
+	if bool(p("parents_depend", false)):
+		flags["parents_depend"] = true
+	if float(p("emi_home")) > 0.0:
+		flags["home_loan"] = true
+	if p("employment_type", "Permanent") == "Contract":
+		flags["contract"] = true
+	if salary > 0.0:
+		flags["employed"] = true
+	branch = String(p("branch", branch))
+	last_push = _snapshot()

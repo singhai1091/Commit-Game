@@ -460,6 +460,167 @@
    "mood": "neutral"
   },
   {
+   "id": "profile_parents_bills",
+   "title": "Papa's medical bills",
+   "stage": "early_career",
+   "min_age": 22,
+   "max_age": 28,
+   "requires_flags": [
+    "parents_depend"
+   ],
+   "channel": "phone",
+   "scene": "pg_room",
+   "who": "papa",
+   "mood": "worried",
+   "speaker": "Papa",
+   "time": "Sunday · 8:10 pm",
+   "caption": "Papa's tests came back. The bills are bigger than expected.",
+   "notify": "Papa · about the hospital bills",
+   "messages": [
+    "Beta, the doctor wants more tests.",
+    "Don't worry, we'll manage somehow.",
+    "Just asking if you can help a little this month."
+   ],
+   "options": [
+    {
+     "command": "life.commit",
+     "label": "Pay the full bill",
+     "message": "pay papa's medical bill",
+     "effects": {
+      "money": -12,
+      "family": 10
+     }
+    },
+    {
+     "command": "life.commit",
+     "label": "Pay half, share the rest with siblings",
+     "message": "split the bill with siblings",
+     "effects": {
+      "money": -6,
+      "family": 5
+     }
+    },
+    {
+     "command": "life.commit",
+     "label": "Buy parents a health insurance policy",
+     "message": "buy parents health insurance",
+     "effects": {
+      "money": -8,
+      "peace": 6,
+      "family": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "profile_kids_school",
+   "title": "the parent-teacher meeting",
+   "stage": "early_career",
+   "min_age": 22,
+   "max_age": 28,
+   "requires_flags": [
+    "has_kids"
+   ],
+   "channel": "phone",
+   "scene": "office",
+   "speaker": "School",
+   "time": "Wednesday · 4:30 pm",
+   "caption": "The school's parent-teacher meeting clashes with sprint review.",
+   "notify": "School · parent-teacher meeting tomorrow",
+   "messages": [
+    "Reminder: parent-teacher meeting tomorrow, 10 am.",
+    "Your child's class teacher would like to meet both parents."
+   ],
+   "options": [
+    {
+     "command": "life.commit",
+     "label": "Go to the school",
+     "message": "go to the parent-teacher meeting",
+     "effects": {
+      "family": 8,
+      "career": -3
+     }
+    },
+    {
+     "command": "life.commit",
+     "label": "Stay for sprint review",
+     "message": "stay for sprint review",
+     "effects": {
+      "career": 4,
+      "family": -6
+     },
+     "regret": "missed a parent-teacher meeting"
+    },
+    {
+     "command": "life.call",
+     "label": "Join the meeting by video call",
+     "message": "join the school meeting by video",
+     "effects": {
+      "family": 3,
+      "peace": -2
+     }
+    }
+   ]
+  },
+  {
+   "id": "profile_nri_visa",
+   "title": "the work pass renewal",
+   "stage": "early_career",
+   "min_age": 22,
+   "max_age": 28,
+   "requires_flags": [
+    "nri"
+   ],
+   "channel": "phone",
+   "scene": "office",
+   "who": "hr",
+   "mood": "neutral",
+   "speaker": "HR",
+   "time": "Monday · 9:15 am",
+   "caption": "Your work pass expires in six weeks.",
+   "notify": "HR · work pass renewal",
+   "messages": [
+    "Your work pass renewal is due.",
+    "We need your documents in two weeks.",
+    "Your manager also wants you on the release that week."
+   ],
+   "options": [
+    {
+     "command": "life.commit",
+     "label": "Take two days off and do it properly",
+     "message": "renew the work pass properly",
+     "effects": {
+      "peace": 6,
+      "career": -3
+     }
+    },
+    {
+     "command": "life.commit",
+     "label": "Do it at night after work",
+     "message": "renew the pass at night",
+     "effects": {
+      "health": -6,
+      "peace": -3,
+      "career": 2
+     }
+    },
+    {
+     "command": "life.remote",
+     "label": "Ask family back home to courier the papers",
+     "message": "family couriers the papers",
+     "effects": {
+      "family": 4,
+      "money": -2
+     }
+    },
+    {
+     "command": "life.fetch",
+     "label": "Check what's needed first",
+     "hint": "HR: 'Degree certificate, passport, last 3 payslips. Your parents may need to find the originals at home.'"
+    }
+   ]
+  },
+  {
    "id": "early_010_hotfix",
    "title": "the 2 a.m. outage",
    "stage": "early_career",

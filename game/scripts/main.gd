@@ -76,6 +76,12 @@ var branch_pick: OptionButton
 var look_buttons: Array = []
 var player_look := 0
 var mode := "adventure"
+var setup_step := 0
+var profile_fields: Array = []
+var setup_screens: Array = []
+var presets: Array = []
+var form_controls := {}
+var player_name_input := ""
 var player_char: Control
 var hint_box: Label
 var choice_cards: Array = []
@@ -129,7 +135,18 @@ func _ready() -> void:
 	toast.visible = false
 	_place(toast, self, Vector2(610, 748), Vector2(646, 38))
 	if autoplay:
-		_start_life("Autoplay", "Software / IT")
+		player_name_input = "Autoplay"
+		mode = "story"
+		_show_profile()
+	elif shot_screen.begins_with("setup"):
+		player_name_input = "Priya"
+		_show_profile()
+		if shot_screen == "setup_form":
+			GameState.profile = _defaults()
+			setup_step = 4
+			_show_setup()
+		elif shot_screen == "setup":
+			_pick_preset(2)
 	else:
 		_show_title()
 
@@ -344,6 +361,8 @@ func _refresh_hud() -> void:
 
 
 func _city() -> String:
+	if not GameState.profile.is_empty() and String(GameState.profile.get("city_now", "")) != "":
+		return GameState.city_now()
 	var f := GameState.flags
 	if f.has("went_onsite"):
 		return "Singapore"
@@ -410,39 +429,245 @@ func _choose_mode(m: String) -> void:
 
 
 func _show_profile() -> void:
+	setup_step = 0
+	if profile_fields.is_empty():
+		var f := FileAccess.open("res://data/profile_fields.json", FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text())
+		profile_fields = d["fields"]
+		setup_screens = d["screens"]
+		var f2 := FileAccess.open("res://data/presets.json", FileAccess.READ)
+		presets = JSON.parse_string(f2.get_as_text())
+	_show_setup()
+
+
+func _defaults() -> Dictionary:
+	var out := {}
+	for fd in profile_fields:
+		var v = fd["default"]
+		if fd["type"] == "choice":
+			v = fd["options"][int(v)]
+		out[fd["id"]] = v
+	return out
+
+
+func _show_setup() -> void:
 	_clear(stage)
 	_game_chrome(false)
 	scene_view.set_scene("campus", 1.0)
-	var p := _panel(stage, Vector2(190, 70), Vector2(900, 660), C_PANEL, 18, C_BORDER, 1)
-	_place(_lbl("Who are you?", 32, C_TEXT, "bold"), p, Vector2(40, 30), Vector2(800, 42))
-	_place(_lbl("Pick your look", 14, C_MUTED), p, Vector2(40, 88), Vector2(400, 18))
+	var p := _panel(stage, Vector2(120, 30), Vector2(1040, 740), C_PANEL, 18, C_BORDER, 1)
+	if setup_step == 0:
+		_setup_start(p)
+	elif setup_step <= 5:
+		_setup_form(p)
+	else:
+		_setup_summary(p)
+	if autoplay and setup_step == 6:
+		_on_profile_done.call_deferred()
+
+
+func _setup_start(p: Panel) -> void:
+	_place(_lbl("Who are you?", 30, C_TEXT, "bold"), p, Vector2(36, 24), Vector2(600, 40))
+	_place(_lbl("Pick your look", 14, C_MUTED), p, Vector2(36, 76), Vector2(300, 18))
 	look_buttons = []
 	for i in PLAYER_LOOKS.size():
 		var b := _button("")
 		b.toggle_mode = true
 		b.pressed.connect(_pick_look.bind(i))
-		_place(b, p, Vector2(40 + i * 210, 114), Vector2(190, 220))
-		_char(PLAYER_LOOKS[i], "happy", b, Vector2(15, 10), Vector2(160, 200))
+		_place(b, p, Vector2(36 + i * 130, 100), Vector2(118, 150))
+		_char(PLAYER_LOOKS[i], "happy", b, Vector2(9, 6), Vector2(100, 138))
 		look_buttons.append(b)
 	_pick_look(player_look)
-	_place(_lbl("Your name", 14, C_MUTED), p, Vector2(40, 358), Vector2(400, 18))
+	_place(_lbl("Your name", 14, C_MUTED), p, Vector2(580, 100), Vector2(300, 18))
 	name_edit = LineEdit.new()
 	name_edit.placeholder_text = "Type your name"
+	name_edit.text = player_name_input
 	name_edit.add_theme_font_size_override("font_size", 17)
 	name_edit.add_theme_stylebox_override("normal", _box(C_CARD, 10, C_BORDER, 1))
-	name_edit.text_submitted.connect(func(_t): _on_profile_done())
-	_place(name_edit, p, Vector2(40, 382), Vector2(400, 50))
-	_place(_lbl("Your degree", 14, C_MUTED), p, Vector2(460, 358), Vector2(400, 18))
-	branch_pick = OptionButton.new()
-	branch_pick.add_theme_font_size_override("font_size", 16)
-	for b in ["B.Tech Computer Science / IT", "B.Tech Mechanical", "B.Tech Civil", "B.Tech Electrical"]:
-		branch_pick.add_item(b)
-	_place(branch_pick, p, Vector2(460, 382), Vector2(400, 50))
-	_place(_wrap(_lbl("Your family's money situation is decided at random, like in real life.", 14, C_MUTED), 820), p, Vector2(40, 456), Vector2(820, 22))
+	name_edit.text_changed.connect(func(t): player_name_input = t)
+	_place(name_edit, p, Vector2(580, 124), Vector2(420, 50))
+	_place(_lbl("Quick start: play a ready-made engineer", 18, C_TEXT, "bold"), p, Vector2(36, 280), Vector2(700, 26))
+	for i in presets.size():
+		var pr: Dictionary = presets[i]
+		var b := _button("", C_CARD, C_TEXT, C_BORDER)
+		b.pressed.connect(_pick_preset.bind(i))
+		_place(b, p, Vector2(36 + i * 330, 316), Vector2(314, 120))
+		var inner := Control.new()
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(inner, b, Vector2(16, 14), Vector2(282, 96))
+		_place(_lbl(pr["title"], 17, C_TEXT, "bold"), inner, Vector2(0, 0), Vector2(282, 24))
+		_place(_wrap(_lbl(pr["blurb"], 13, C_MUTED), 282), inner, Vector2(0, 32), Vector2(282, 60))
+	_place(_lbl("Or make it you", 18, C_TEXT, "bold"), p, Vector2(36, 470), Vector2(700, 26))
+	_place(_wrap(_lbl("5 short steps: home, education, work, money, family and goals. Every question is optional, and each step has Skip. Your answers stay on this device.", 14, C_MUTED), 960), p, Vector2(36, 502), Vector2(960, 40))
+	var me := _big_button("Make it me")
+	me.pressed.connect(_make_it_me)
+	_place(me, p, Vector2(36, 570), Vector2(240, 56))
+	var quick := _button("Just play (random)", C_CARD, C_TEXT, C_BORDER, 15)
+	quick.pressed.connect(_skip_setup)
+	_place(quick, p, Vector2(292, 570), Vector2(220, 56))
+	name_edit.grab_focus.call_deferred()
+	if _maybe_shot("setup_start"):
+		return
+	if autoplay:
+		_pick_preset.call_deferred(randi() % presets.size())
+
+
+func _make_it_me() -> void:
+	GameState.profile = _defaults()
+	setup_step = 1
+	_show_setup()
+
+
+func _pick_preset(i: int) -> void:
+	GameState.profile = _defaults()
+	var vals: Dictionary = presets[i]["values"]
+	for k in vals:
+		GameState.profile[k] = vals[k]
+	setup_step = 6
+	_show_setup()
+
+
+func _skip_setup() -> void:
+	GameState.profile = {}
+	setup_step = 6
+	_show_setup()
+
+
+func _setup_form(p: Panel) -> void:
+	_place(_chip("STEP %d OF 5" % setup_step, "1f6feb", "ffffff", 13), p, Vector2(36, 26), Vector2(0, 0))
+	_place(_lbl(setup_screens[setup_step - 1], 28, C_TEXT, "bold"), p, Vector2(36, 56), Vector2(900, 38))
+	_place(_lbl("All optional. Amounts in %s." % (GameState.currency() if GameState.currency() != "" else "your currency"), 14, C_MUTED), p, Vector2(36, 98), Vector2(900, 20))
+	var scroll := ScrollContainer.new()
+	_place(scroll, p, Vector2(36, 132), Vector2(968, 500))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(grid)
+	form_controls = {}
+	for fd in profile_fields:
+		if int(fd["screen"]) != setup_step:
+			continue
+		var cell := VBoxContainer.new()
+		cell.custom_minimum_size = Vector2(460, 0)
+		cell.add_theme_constant_override("separation", 4)
+		var label: String = fd["label"]
+		if fd["type"] == "money" and GameState.currency() != "":
+			label += "  (%s)" % GameState.currency()
+		cell.add_child(_lbl(label, 13, C_MUTED))
+		var v = GameState.profile.get(fd["id"], fd["default"])
+		var ctl: Control
+		match String(fd["type"]):
+			"text":
+				var le := LineEdit.new()
+				le.text = str(v)
+				ctl = le
+			"choice":
+				var ob := OptionButton.new()
+				for o in fd["options"]:
+					ob.add_item(o)
+				var idx: int = fd["options"].find(v)
+				ob.select(maxi(idx, 0))
+				ctl = ob
+			"number", "money":
+				var sb := SpinBox.new()
+				sb.min_value = float(fd.get("min", 0))
+				sb.max_value = float(fd.get("max", 100000000))
+				sb.step = float(fd.get("step", 1 if fd["type"] == "number" else 100))
+				sb.allow_greater = true
+				sb.value = float(v)
+				ctl = sb
+			"yesno":
+				var cb := CheckBox.new()
+				cb.text = "Yes"
+				cb.button_pressed = bool(v)
+				ctl = cb
+			"slider":
+				var hs := HSlider.new()
+				hs.min_value = 1
+				hs.max_value = 5
+				hs.step = 1
+				hs.value = float(v)
+				hs.tick_count = 5
+				hs.ticks_on_borders = true
+				ctl = hs
+		ctl.custom_minimum_size = Vector2(440, 40)
+		cell.add_child(ctl)
+		if fd.has("help"):
+			cell.add_child(_wrap(_lbl(fd["help"], 12, C_BLUE), 440))
+		grid.add_child(cell)
+		form_controls[fd["id"]] = ctl
+	var back := _button("Back", C_CARD, C_TEXT, C_BORDER, 15)
+	back.pressed.connect(_setup_move.bind(-1, true))
+	_place(back, p, Vector2(36, 656), Vector2(120, 50))
+	var skip := _button("Skip this step", C_CARD, C_MUTED, C_BORDER, 15)
+	skip.pressed.connect(_setup_move.bind(1, false))
+	_place(skip, p, Vector2(172, 656), Vector2(170, 50))
+	var nxt := _big_button("Next" if setup_step < 5 else "See my starting point")
+	nxt.pressed.connect(_setup_move.bind(1, true))
+	_place(nxt, p, Vector2(724, 656), Vector2(280, 50))
+	_maybe_shot("setup_form")
+
+
+func _setup_move(delta: int, save: bool) -> void:
+	if save:
+		for id in form_controls:
+			var c: Control = form_controls[id]
+			if c is LineEdit:
+				GameState.profile[id] = (c as LineEdit).text
+			elif c is OptionButton:
+				var ob := c as OptionButton
+				GameState.profile[id] = ob.get_item_text(ob.selected)
+			elif c is SpinBox:
+				GameState.profile[id] = (c as SpinBox).value
+			elif c is CheckBox:
+				GameState.profile[id] = (c as CheckBox).button_pressed
+			elif c is HSlider:
+				GameState.profile[id] = (c as HSlider).value
+	setup_step = clampi(setup_step + delta, 0, 6)
+	_show_setup()
+
+
+func _setup_summary(p: Panel) -> void:
+	GameState.new_life(_name_or_default(), String(GameState.profile.get("branch", "Computer Science / IT")))
+	GameState.apply_profile()
+	_place(_chip("YOUR STARTING POINT", "238636", "ffffff", 13), p, Vector2(36, 26), Vector2(0, 0))
+	var where := "%s · lives in %s" % [_name_or_default(), GameState.city_now()] if not GameState.profile.is_empty() else "%s · a random start" % _name_or_default()
+	_place(_lbl(where, 26, C_TEXT, "bold"), p, Vector2(36, 58), Vector2(960, 36))
+	_char(PLAYER_LOOKS[player_look], "happy", p, Vector2(36, 120), Vector2(170, 250))
+	var reasons := {}
+	for r in GameState.profile_reasons:
+		reasons[r[0]] = r[1]
+	var y := 116
+	for key in METERS:
+		var row := _panel(p, Vector2(230, y), Vector2(774, 68), C_CARD, 12)
+		_place(_lbl(METERS[key], 14, C_MUTED), row, Vector2(16, 10), Vector2(120, 18))
+		_place(_lbl(str(GameState.meters[key]), 26, METER_COLORS[key], "bold"), row, Vector2(16, 28), Vector2(80, 32))
+		_place(_wrap(_lbl(reasons.get(key, "Standard start"), 14, C_TEXT), 620), row, Vector2(130, 14), Vector2(620, 44))
+		y += 78
+	var fl := []
+	for f in ["nri", "has_kids", "parents_depend"]:
+		if GameState.flags.has(f):
+			fl.append({"nri": "a work-pass renewal (NRI life)", "has_kids": "your child's school meeting", "parents_depend": "your parents' medical bills"}[f])
+	var extra := "Extra events because of your answers: " + ", ".join(PackedStringArray(fl)) + "." if not fl.is_empty() else "Everyone starts at 21 for now; later life stages will use more of your answers."
+	_place(_wrap(_lbl(extra, 14, C_BLUE), 960), p, Vector2(36, 520), Vector2(960, 40))
+	_place(_wrap(_lbl("Numbers are simplified to help you understand choices; this is not financial advice.", 12, C_MUTED), 960), p, Vector2(36, 566), Vector2(960, 20))
+	var back := _button("Change answers", C_CARD, C_TEXT, C_BORDER, 15)
+	back.pressed.connect(func(): setup_step = 0 if GameState.profile.is_empty() else 1; _show_setup())
+	_place(back, p, Vector2(36, 656), Vector2(200, 50))
+	if autoplay:
+		print("PROFILE %s · meters %s · flags %s" % [GameState.city_now(), GameState.meters, GameState.flags.keys()])
+		for r in GameState.profile_reasons:
+			print("  ", r[0], ": ", r[1])
 	var go := _big_button("Begin at age 21")
 	go.pressed.connect(_on_profile_done)
-	_place(go, p, Vector2(40, 560), Vector2(260, 56))
-	name_edit.grab_focus.call_deferred()
+	_place(go, p, Vector2(724, 656), Vector2(280, 50))
+	if _maybe_shot("setup"):
+		return
+
+
+func _name_or_default() -> String:
+	var n := player_name_input.strip_edges()
+	return n if n != "" else "Engineer"
 
 
 func _pick_look(i: int) -> void:
@@ -456,13 +681,12 @@ func _pick_look(i: int) -> void:
 
 
 func _on_profile_done() -> void:
-	var n := name_edit.text.strip_edges()
-	var br := branch_pick.get_item_text(branch_pick.selected).replace("B.Tech ", "")
-	_start_life(n if n != "" else "Engineer", br)
+	_start_life(_name_or_default(), String(GameState.profile.get("branch", "Computer Science / IT")))
 
 
 func _start_life(n: String, br: String) -> void:
 	GameState.new_life(n, br)
+	GameState.apply_profile()
 	GameState.look = player_look
 	if mode == "adventure" and not autoplay:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/level.tscn")
@@ -698,6 +922,8 @@ func _on_option(opt: Dictionary, b: Button) -> void:
 	var before := GameState.meters.duplicate()
 	var changes := GameState.apply_option(opt, pending_event.get("id", ""))
 	GameState.commit(msg)
+	if autoplay:
+		print("COMMIT ", msg)
 	year_log.append("%s  ·  %s" % [msg, changes])
 	_show_toast("$ %s -m \"%s\"" % ["life.commit" if cmd == "life.commit" else cmd + " && life.commit", msg])
 	pending_event = {}

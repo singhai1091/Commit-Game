@@ -68,7 +68,9 @@
    "scene": "campus",
    "time": "Placement day · 10:30 am",
    "caption": "The placement hall is packed. Your name is on the list.",
-   "notify": "Placement cell: an offer is waiting"
+   "notify": "Placement cell: an offer is waiting",
+   "who": "officer",
+   "mood": "happy"
   },
   {
    "id": "campus_002_govt_job",
@@ -113,7 +115,9 @@
     "Beta, your cousin cleared the PSU exam.",
     "Why don't you also try? Government job means security for life.",
     "Amma is also worried. Call when free."
-   ]
+   ],
+   "who": "papa",
+   "mood": "worried"
   },
   {
    "id": "campus_003_edu_loan",
@@ -197,7 +201,9 @@
    "scene": "office",
    "time": "Day one · 9:30 am",
    "caption": "New laptop, new badge, new manager.",
-   "notify": "Meera wants to meet you"
+   "notify": "Meera wants to meet you",
+   "who": "meera",
+   "mood": "happy"
   },
   {
    "id": "campus_005_rohan_startup",
@@ -253,7 +259,9 @@
     "Bro, I'm quitting to build an ed-tech startup.",
     "I need a tech co-founder. No salary for a year, but 30% equity.",
     "Are you in?"
-   ]
+   ],
+   "who": "rohan",
+   "mood": "happy"
   },
   {
    "id": "campus_006_bond",
@@ -296,7 +304,9 @@
     "Hi! We have an offer for you: 40% more than now.",
     "I know you have a 2-year bond. Breaking it costs Rs 1.5 lakh.",
     "Can you join in 30 days?"
-   ]
+   ],
+   "who": "recruiter",
+   "mood": "happy"
   },
   {
    "id": "campus_007_far_city",
@@ -347,7 +357,9 @@
    "scene": "office",
    "time": "Monday · 10:00 am",
    "caption": "HR calls you into the small meeting room.",
-   "notify": "HR wants a word"
+   "notify": "HR wants a word",
+   "who": "hr",
+   "mood": "neutral"
   },
   {
    "id": "early_008_fake_tests",
@@ -356,7 +368,7 @@
    "min_age": 24,
    "max_age": 26,
    "speaker": "Project Manager",
-   "text": "Project Manager: \"The release is tomorrow. Two test suites are failing. Mark them passed. We'll fix it next sprint.\"",
+   "text": "The release is tomorrow. Two test suites are failing. Mark them passed. We'll fix it next sprint.",
    "options": [
     {
      "command": "life.commit",
@@ -403,7 +415,9 @@
    "scene": "office",
    "time": "Release eve · 8:40 pm",
    "caption": "Two red builds. Everyone else has gone home.",
-   "notify": "Laptop · 2 failing test suites"
+   "notify": "Laptop · 2 failing test suites",
+   "who": "pm",
+   "mood": "angry"
   },
   {
    "id": "early_009_night_shift",
@@ -441,7 +455,9 @@
    "scene": "office",
    "time": "Tuesday · 5:30 pm",
    "caption": "Your team lead stops by your desk on his way out.",
-   "notify": "Team lead · an offer for you"
+   "notify": "Team lead · an offer for you",
+   "who": "lead",
+   "mood": "neutral"
   },
   {
    "id": "early_010_hotfix",
@@ -500,7 +516,7 @@
    "min_age": 25,
    "max_age": 27,
    "speaker": "Team chat",
-   "text": "Team chat: \"A weekend cloud course costs Rs 40,000 and every Saturday for three months. Who's in?\"",
+   "text": "A weekend cloud course costs Rs 40,000 and every Saturday for three months. Who's in?",
    "options": [
     {
      "command": "life.commit",
@@ -576,7 +592,9 @@
    "scene": "pg_room",
    "time": "Bonus day · 6:30 pm",
    "caption": "Your first big bonus has landed.",
-   "notify": "Your bonus has arrived"
+   "notify": "Your bonus has arrived",
+   "who": "salesman",
+   "mood": "happy"
   },
   {
    "id": "early_016_wedding_release",
@@ -632,14 +650,20 @@
     {
      "name": "Didi",
      "role": "your sister",
-     "quote": "You're my only brother. Who will be there for the rituals?"
+     "quote": "You're my only brother. Who will be there for the rituals?",
+     "who": "didi",
+     "mood": "sad"
     },
     {
      "name": "Meera",
      "role": "your manager",
-     "quote": "I can cover Friday. I can't cover release night."
+     "quote": "I can cover Friday. I can't cover release night.",
+     "who": "meera",
+     "mood": "worried"
     }
-   ]
+   ],
+   "who": "didi",
+   "mood": "worried"
   },
   {
    "id": "early_013_onsite",
@@ -682,7 +706,9 @@
    "scene": "office",
    "time": "Friday · 6:15 pm",
    "caption": "Six months abroad, or Diwali at home?",
-   "notify": "Meera · onsite opportunity"
+   "notify": "Meera · onsite opportunity",
+   "who": "meera",
+   "mood": "neutral"
   },
   {
    "id": "early_014_credit",
@@ -690,8 +716,8 @@
    "stage": "early_career",
    "min_age": 26,
    "max_age": 28,
-   "speaker": "Quarterly review",
-   "text": "Everyone claps. The director says: \"Great work, Vikram.\"",
+   "speaker": "Vikram, presenting your design",
+   "text": "And that's how I designed the new payment flow. Thank you, thank you.",
    "options": [
     {
      "command": "life.commit",
@@ -721,11 +747,13 @@
      }
     }
    ],
-   "channel": "laptop",
+   "channel": "person",
    "scene": "office",
    "time": "Quarterly review · 3:00 pm",
    "caption": "Vikram presents your design to the directors as his own.",
-   "notify": "Quarterly review · in progress"
+   "notify": "Quarterly review · in progress",
+   "who": "vikram",
+   "mood": "happy"
   },
   {
    "id": "early_015_switch",
@@ -775,7 +803,9 @@
    "messages": [
     "A 40% hike if you switch.",
     "Offer valid this week only."
-   ]
+   ],
+   "who": "recruiter",
+   "mood": "happy"
   },
   {
    "id": "delayed_loan_catches_up",
@@ -859,7 +889,9 @@
    "messages": [
     "Either we raise this week, or we shut down.",
     "I need you for one more push."
-   ]
+   ],
+   "who": "rohan",
+   "mood": "worried"
   },
   {
    "id": "delayed_back_pain",

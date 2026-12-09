@@ -1,6 +1,5 @@
 extends Control
-## COMMIT prototype v0.2: illustrated scenes, home hub, phone/laptop decisions,
-## plain-English command cards, merge conflicts, year recap, clone and ending.
+## COMMIT prototype v0.3: simple screens with cartoon characters who react to your choices.
 ## Testing: `-- --autoplay [--fragile] [--shot=<screen>:<n>:<path.png>]`
 
 const END_AGE := 28
@@ -8,12 +7,13 @@ const EVENTS_PER_YEAR := 2
 const METERS := {"money": "Money", "career": "Career", "family": "Family", "health": "Health", "peace": "Peace"}
 const METER_COLORS := {"money": "e3b341", "career": "58a6ff", "family": "f778ba", "health": "3fb950", "peace": "a371f7"}
 const INFO_COMMANDS := ["life.pull", "life.fetch"]
+const SECONDARY := ["life.pull", "life.fetch", "life.stash"]
 const ACTIONS := {
-	"life.commit": "Decide", "life.stash": "Put off", "life.pull": "Ask for advice",
-	"life.fetch": "Find out more", "life.remote": "Stay connected", "life.hotfix": "Fix it now",
-	"life.sleep": "Rest", "life.call": "Call", "life.add": "Take it on", "life.merge": "Combine",
+	"life.commit": "DECIDE", "life.stash": "Put it off", "life.pull": "Ask for advice",
+	"life.fetch": "Find out more", "life.remote": "STAY CONNECTED", "life.hotfix": "FIX IT NOW",
+	"life.sleep": "REST", "life.call": "CALL", "life.add": "TAKE IT ON",
 }
-const CMD_COLORS := {"life.stash": "c9a8ff", "life.pull": "79c0ff", "life.fetch": "79c0ff", "life.call": "f2a65a", "life.sleep": "f2a65a", "life.hotfix": "ff9b8f"}
+const CMD_COLORS := {"life.commit": "238636", "life.remote": "1f6feb", "life.hotfix": "b62324", "life.sleep": "8957e5", "life.call": "bf8700", "life.add": "bf8700"}
 const GIT_TIPS := {
 	"life.commit": "In real git, a commit saves a change, with a short message saying what changed.",
 	"life.stash": "In real git, stash parks unfinished work so you can come back to it later.",
@@ -26,20 +26,41 @@ const GIT_TIPS := {
 	"life.add": "In real git, add picks up a new change so it becomes part of your next commit.",
 	"life.push": "In real git, push sends your saved commits to the shared server so the whole team can see them.",
 	"life.clone": "In real git, clone makes a full copy of a project, with all its history.",
-	"life.merge": "In real git, merge joins two lines of work. If both changed the same thing, there's a conflict and a person must choose.",
+}
+const PLAYER_LOOKS := [
+	{"skin": "c68b5e", "hair": "short", "hair_color": "2b2220", "top": "3b6ea5"},
+	{"skin": "d9a274", "hair": "long", "hair_color": "1f1a18", "top": "c2477a"},
+	{"skin": "8d5a3b", "hair": "curly", "hair_color": "1a1412", "top": "2f8f6a", "glasses": true},
+	{"skin": "e0b48a", "hair": "bun", "hair_color": "3a2a20", "top": "e3a13b"},
+]
+const CAST := {
+	"papa": {"skin": "b97a52", "hair": "bald", "hair_color": "9a9a9a", "top": "8a6a4f", "beard": true, "glasses": true, "age": "elder"},
+	"amma": {"skin": "c98b5b", "hair": "bun", "hair_color": "6a6a6a", "top": "c2477a", "bindi": true, "age": "elder"},
+	"meera": {"skin": "c98b5b", "hair": "long", "hair_color": "2b2220", "top": "3b6ea5", "badge": true},
+	"rohan": {"skin": "b07548", "hair": "curly", "hair_color": "1a1412", "top": "e3613b"},
+	"vikram": {"skin": "d9a274", "hair": "short", "hair_color": "2b2220", "top": "5a5f6e", "badge": true},
+	"hr": {"skin": "e0b48a", "hair": "bun", "hair_color": "4a2f22", "top": "7a5bd0", "badge": true, "glasses": true},
+	"recruiter": {"skin": "c68b5e", "hair": "short", "hair_color": "3a2a20", "top": "2f8f6a", "badge": true},
+	"officer": {"skin": "a86e45", "hair": "short", "hair_color": "6a6a6a", "top": "6b4e3a", "glasses": true, "age": "elder"},
+	"pm": {"skin": "d9a274", "hair": "short", "hair_color": "1f1a18", "top": "1f4f7a", "badge": true, "glasses": true},
+	"lead": {"skin": "b07548", "hair": "short", "hair_color": "2b2220", "top": "4a7a3b", "badge": true, "beard": true},
+	"salesman": {"skin": "c68b5e", "hair": "short", "hair_color": "1f1a18", "top": "a33b3b"},
+	"didi": {"skin": "c98b5b", "hair": "long", "hair_color": "1f1a18", "top": "d14a8a", "bindi": true},
 }
 const C_PANEL := "0f1420"
-const C_CARD := "141c2f"
+const C_CARD := "151d30"
 const C_BORDER := "2b3653"
 const C_TEXT := "e8ecf4"
 const C_MUTED := "aab3c5"
 const C_GREEN := "7ee0a1"
 const C_ORANGE := "f2a65a"
 const C_RED := "ff7b72"
+const C_BLUE := "79c0ff"
 
 var ui_font: SystemFont
 var bold_font: SystemFont
 var mono_font: SystemFont
+var char_script: Script
 var scene_view: Control
 var stage: Control
 var hud: Control
@@ -50,9 +71,13 @@ var meter_labels := {}
 var meter_bars := {}
 var push_button: Button
 var toast: Label
-var tip_label: Label
 var name_edit: LineEdit
 var branch_pick: OptionButton
+var look_buttons: Array = []
+var player_look := 0
+var player_char: Control
+var hint_box: Label
+var choice_cards: Array = []
 
 var pending_event := {}
 var year_log: Array = []
@@ -77,6 +102,7 @@ func _ready() -> void:
 			shot_screen = p[0]
 			shot_n = int(p[1])
 			shot_path = p[2]
+	char_script = load("res://scripts/character.gd")
 	_make_fonts()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	scene_view = Control.new()
@@ -94,11 +120,13 @@ func _ready() -> void:
 	var ts := _box(C_PANEL, 10, C_GREEN, 1)
 	ts.content_margin_left = 16
 	ts.content_margin_right = 16
-	ts.content_margin_top = 8
-	ts.content_margin_bottom = 8
+	ts.content_margin_top = 7
+	ts.content_margin_bottom = 7
+	toast.clip_text = true
+	toast.add_theme_font_size_override("font_size", 14)
 	toast.add_theme_stylebox_override("normal", ts)
 	toast.visible = false
-	_place(toast, self, Vector2(180, 84), Vector2(620, 40))
+	_place(toast, self, Vector2(610, 748), Vector2(646, 38))
 	if autoplay:
 		_start_life("Autoplay", "Software / IT")
 	else:
@@ -163,6 +191,17 @@ func _wrap(l: Label, width: float) -> Label:
 	return l
 
 
+func _chip(text: String, bg: String, fg := "ffffff", sz := 12) -> Label:
+	var l := _lbl(text, sz, fg, "bold")
+	var st := _box(bg, 6)
+	st.content_margin_left = 8
+	st.content_margin_right = 8
+	st.content_margin_top = 3
+	st.content_margin_bottom = 3
+	l.add_theme_stylebox_override("normal", st)
+	return l
+
+
 func _button(text: String, bg := C_CARD, fg := C_TEXT, border := C_BORDER, sz := 14, style := "ui") -> Button:
 	var b := Button.new()
 	b.text = text
@@ -174,7 +213,7 @@ func _button(text: String, bg := C_CARD, fg := C_TEXT, border := C_BORDER, sz :=
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(state, Color(fg))
 	b.add_theme_color_override("font_disabled_color", Color("6e7681"))
-	var normal := _box(bg, 8, border, 1)
+	var normal := _box(bg, 10, border, 1)
 	normal.content_margin_left = 12
 	normal.content_margin_right = 12
 	normal.content_margin_top = 8
@@ -182,12 +221,26 @@ func _button(text: String, bg := C_CARD, fg := C_TEXT, border := C_BORDER, sz :=
 	var hover := normal.duplicate()
 	hover.bg_color = Color(bg).lightened(0.12)
 	hover.border_color = Color(C_GREEN)
+	hover.set_border_width_all(2)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
 	b.add_theme_stylebox_override("focus", normal)
 	b.add_theme_stylebox_override("disabled", normal)
 	return b
+
+
+func _big_button(text: String) -> Button:
+	return _button(text, "238636", "ffffff", "2ea043", 17, "bold")
+
+
+func _char(look: Dictionary, mood: String, parent: Node, pos: Vector2, sz: Vector2) -> Control:
+	var c := Control.new()
+	c.set_script(char_script)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(c, parent, pos, sz)
+	c.call("setup", look, mood)
+	return c
 
 
 func _clear(node: Node) -> void:
@@ -229,28 +282,27 @@ func _build_hud() -> void:
 	hud = Control.new()
 	_place(hud, self, Vector2.ZERO, Vector2(1280, 76))
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	path_label = _lbl("", 15, C_GREEN, "mono")
-	var ps := _box(C_PANEL, 8)
+	path_label = _lbl("", 15, C_TEXT, "bold")
+	var ps := _box(C_PANEL, 10)
 	ps.content_margin_left = 14
 	ps.content_margin_right = 14
-	ps.content_margin_top = 9
-	ps.content_margin_bottom = 9
+	ps.content_margin_top = 10
+	ps.content_margin_bottom = 10
 	path_label.add_theme_stylebox_override("normal", ps)
-	_place(path_label, hud, Vector2(24, 20), Vector2(0, 40))
+	_place(path_label, hud, Vector2(24, 18), Vector2(0, 44))
 	var x := 676
 	for key in METERS:
-		var p := _panel(hud, Vector2(x, 20), Vector2(110, 44), C_PANEL, 8)
-		var l := _lbl(METERS[key], 12, C_MUTED)
-		_place(l, p, Vector2(12, 5), Vector2(86, 16))
-		var v := _lbl("", 12, C_TEXT, "bold")
+		var p := _panel(hud, Vector2(x, 18), Vector2(110, 46), C_PANEL, 10)
+		_place(_lbl(METERS[key], 12, C_MUTED), p, Vector2(12, 6), Vector2(86, 16))
+		var v := _lbl("", 13, C_TEXT, "bold")
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_place(v, p, Vector2(12, 5), Vector2(86, 16))
 		var bar := ProgressBar.new()
 		bar.max_value = 100
 		bar.show_percentage = false
-		bar.add_theme_stylebox_override("background", _box("2a3346", 3))
-		bar.add_theme_stylebox_override("fill", _box(METER_COLORS[key], 3))
-		_place(bar, p, Vector2(12, 28), Vector2(86, 7))
+		bar.add_theme_stylebox_override("background", _box("2a3346", 4))
+		bar.add_theme_stylebox_override("fill", _box(METER_COLORS[key], 4))
+		_place(bar, p, Vector2(12, 29), Vector2(86, 8))
 		meter_labels[key] = v
 		meter_bars[key] = bar
 		x += 118
@@ -260,8 +312,8 @@ func _build_hud() -> void:
 func _build_bottom_bar() -> void:
 	bottom_bar = HBoxContainer.new()
 	bottom_bar.add_theme_constant_override("separation", 8)
-	_place(bottom_bar, self, Vector2(24, 748), Vector2(1232, 36))
-	var story := _button("Your story · life.log", C_PANEL, C_TEXT, C_BORDER, 13)
+	_place(bottom_bar, self, Vector2(24, 750), Vector2(1232, 36))
+	var story := _button("My story · life.log", C_PANEL, C_TEXT, C_BORDER, 13)
 	story.pressed.connect(_show_log)
 	bottom_bar.add_child(story)
 	var status := _button("How am I doing? · life.status", C_PANEL, C_TEXT, C_BORDER, 13)
@@ -271,26 +323,22 @@ func _build_bottom_bar() -> void:
 	push_button.tooltip_text = GIT_TIPS["life.push"]
 	push_button.pressed.connect(_on_push)
 	bottom_bar.add_child(push_button)
-	var rebase := _button("life.rebase · fatal: life has no rebase", C_PANEL, C_MUTED, "232b3d", 13, "mono")
-	rebase.disabled = true
-	rebase.tooltip_text = "You can only move forward."
-	bottom_bar.add_child(rebase)
 	bottom_bar.visible = false
 
 
 func _refresh_hud() -> void:
 	var s := GameState
-	path_label.text = "~/life.git (main) · %s · Age %d · %d · %s" % [s.player_name, s.age, s.year, _city()]
-	path_label.size = Vector2(0, 40)
+	path_label.text = "%s  ·  Age %d  ·  %d  ·  %s" % [s.player_name, s.age, s.year, _city()]
+	path_label.size = Vector2(0, 44)
 	for key in METERS:
 		meter_labels[key].text = str(s.meters[key])
 		meter_bars[key].value = s.meters[key]
 	var n := s.unpushed_count()
 	if n > 0:
-		push_button.text = "Tell everyone · life.push (%d unpushed)" % n
+		push_button.text = "Tell everyone · life.push  (%d new)" % n
 		push_button.add_theme_color_override("font_color", Color(C_ORANGE))
 	else:
-		push_button.text = "Tell everyone · life.push (up to date)"
+		push_button.text = "Tell everyone · life.push  (all told)"
 		push_button.add_theme_color_override("font_color", Color(C_GREEN))
 
 
@@ -309,6 +357,16 @@ func _mood() -> float:
 	return minf(GameState.meters["health"], GameState.meters["peace"]) / 60.0
 
 
+func _player_mood() -> String:
+	var m := GameState.meters
+	if int(m["health"]) < 25 or int(m["peace"]) < 20:
+		return "sad"
+	if int(m["money"]) < 15 or int(m["health"]) < 40 or int(m["family"]) < 25:
+		return "worried"
+	var avg := (int(m["money"]) + int(m["career"]) + int(m["family"]) + int(m["health"]) + int(m["peace"])) / 5.0
+	return "happy" if avg >= 60 else "neutral"
+
+
 func _game_chrome(visible_: bool) -> void:
 	hud.visible = visible_
 	bottom_bar.visible = visible_
@@ -321,44 +379,77 @@ func _game_chrome(visible_: bool) -> void:
 func _show_title() -> void:
 	_clear(stage)
 	_game_chrome(false)
-	scene_view.set_scene("pg_room", 1.0)
-	var p := _panel(stage, Vector2(700, 200), Vector2(500, 360), C_PANEL, 16, C_BORDER, 1)
-	_place(_lbl("$ life.init", 14, C_GREEN, "mono"), p, Vector2(36, 34), Vector2(400, 20))
-	_place(_lbl("COMMIT", 64, C_TEXT, "bold"), p, Vector2(36, 60), Vector2(420, 80))
-	_place(_lbl("An Engineer's Life", 24, C_ORANGE, "bold"), p, Vector2(36, 140), Vector2(420, 32))
-	_place(_wrap(_lbl("Every engineer commits code. This game asks what you commit your life to.", 15, C_MUTED), 420), p, Vector2(36, 184), Vector2(420, 44))
-	var start := _button("Start a new life", "238636", "ffffff", "2ea043", 16, "bold")
+	scene_view.set_scene("home", 1.0)
+	_char(PLAYER_LOOKS[0], "happy", stage, Vector2(90, 230), Vector2(260, 390))
+	_char(CAST["papa"], "happy", stage, Vector2(930, 230), Vector2(260, 390))
+	var p := _panel(stage, Vector2(390, 170), Vector2(500, 400), C_PANEL, 18, C_BORDER, 1)
+	var t := _lbl("COMMIT", 64, C_TEXT, "bold")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(t, p, Vector2(0, 50), Vector2(500, 80))
+	var st := _lbl("An Engineer's Life", 24, C_ORANGE, "bold")
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(st, p, Vector2(0, 132), Vector2(500, 32))
+	var tag := _wrap(_lbl("Every engineer commits code. This game asks what you commit your life to.", 15, C_MUTED), 400)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(tag, p, Vector2(50, 184), Vector2(400, 44))
+	var start := _big_button("Start a new life")
 	start.pressed.connect(_show_profile)
-	_place(start, p, Vector2(36, 262), Vector2(220, 48))
-	_place(_lbl("Single player · Couples mode coming soon", 12, C_MUTED), p, Vector2(36, 320), Vector2(420, 18))
+	_place(start, p, Vector2(130, 270), Vector2(240, 54))
+	var note := _lbl("Couples mode coming soon", 12, C_MUTED)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(note, p, Vector2(0, 340), Vector2(500, 18))
 
 
 func _show_profile() -> void:
 	_clear(stage)
-	var p := _panel(stage, Vector2(700, 160), Vector2(500, 440), C_PANEL, 16, C_BORDER, 1)
-	_place(_lbl("$ life.config", 14, C_GREEN, "mono"), p, Vector2(36, 30), Vector2(400, 20))
-	_place(_lbl("Who are you?", 30, C_TEXT, "bold"), p, Vector2(36, 56), Vector2(420, 40))
-	_place(_lbl("Your name", 13, C_MUTED), p, Vector2(36, 118), Vector2(400, 18))
+	_game_chrome(false)
+	scene_view.set_scene("campus", 1.0)
+	var p := _panel(stage, Vector2(190, 70), Vector2(900, 660), C_PANEL, 18, C_BORDER, 1)
+	_place(_lbl("Who are you?", 32, C_TEXT, "bold"), p, Vector2(40, 30), Vector2(800, 42))
+	_place(_lbl("Pick your look", 14, C_MUTED), p, Vector2(40, 88), Vector2(400, 18))
+	look_buttons = []
+	for i in PLAYER_LOOKS.size():
+		var b := _button("")
+		b.toggle_mode = true
+		b.pressed.connect(_pick_look.bind(i))
+		_place(b, p, Vector2(40 + i * 210, 114), Vector2(190, 220))
+		_char(PLAYER_LOOKS[i], "happy", b, Vector2(15, 10), Vector2(160, 200))
+		look_buttons.append(b)
+	_pick_look(player_look)
+	_place(_lbl("Your name", 14, C_MUTED), p, Vector2(40, 358), Vector2(400, 18))
 	name_edit = LineEdit.new()
 	name_edit.placeholder_text = "Type your name"
-	name_edit.add_theme_stylebox_override("normal", _box(C_CARD, 8, C_BORDER, 1))
+	name_edit.add_theme_font_size_override("font_size", 17)
+	name_edit.add_theme_stylebox_override("normal", _box(C_CARD, 10, C_BORDER, 1))
 	name_edit.text_submitted.connect(func(_t): _on_profile_done())
-	_place(name_edit, p, Vector2(36, 140), Vector2(428, 44))
-	_place(_lbl("Engineering branch", 13, C_MUTED), p, Vector2(36, 204), Vector2(400, 18))
+	_place(name_edit, p, Vector2(40, 382), Vector2(400, 50))
+	_place(_lbl("Your degree", 14, C_MUTED), p, Vector2(460, 358), Vector2(400, 18))
 	branch_pick = OptionButton.new()
-	for b in ["Software / IT", "Mechanical", "Civil", "Electrical"]:
+	branch_pick.add_theme_font_size_override("font_size", 16)
+	for b in ["B.Tech Computer Science / IT", "B.Tech Mechanical", "B.Tech Civil", "B.Tech Electrical"]:
 		branch_pick.add_item(b)
-	_place(branch_pick, p, Vector2(36, 226), Vector2(428, 44))
-	_place(_wrap(_lbl("Your family's finances are rolled at random, just like real life.", 13, C_MUTED), 428), p, Vector2(36, 286), Vector2(428, 36))
-	var go := _button("Begin at age 21", "238636", "ffffff", "2ea043", 16, "bold")
+	_place(branch_pick, p, Vector2(460, 382), Vector2(400, 50))
+	_place(_wrap(_lbl("Your family's money situation is decided at random, like in real life.", 14, C_MUTED), 820), p, Vector2(40, 456), Vector2(820, 22))
+	var go := _big_button("Begin at age 21")
 	go.pressed.connect(_on_profile_done)
-	_place(go, p, Vector2(36, 352), Vector2(220, 48))
+	_place(go, p, Vector2(40, 560), Vector2(260, 56))
 	name_edit.grab_focus.call_deferred()
+
+
+func _pick_look(i: int) -> void:
+	player_look = i
+	for k in look_buttons.size():
+		var b: Button = look_buttons[k]
+		b.button_pressed = k == i
+		var st := _box(C_CARD, 14, C_GREEN if k == i else C_BORDER, 3 if k == i else 1)
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("pressed", st)
 
 
 func _on_profile_done() -> void:
 	var n := name_edit.text.strip_edges()
-	_start_life(n if n != "" else "Engineer", branch_pick.get_item_text(branch_pick.selected))
+	var br := branch_pick.get_item_text(branch_pick.selected).replace("B.Tech ", "")
+	_start_life(n if n != "" else "Engineer", br)
 
 
 func _start_life(n: String, br: String) -> void:
@@ -369,7 +460,7 @@ func _start_life(n: String, br: String) -> void:
 	year_log = []
 	pending_event = {}
 	_game_chrome(true)
-	_show_toast("Life initialised. Family finances: %s." % GameState.finances)
+	_show_toast("A new life begins. Family finances: %s." % GameState.finances)
 	_go_hub()
 
 
@@ -389,30 +480,31 @@ func _show_hub() -> void:
 	_refresh_hud()
 	var e := pending_event
 	scene_view.set_scene(e.get("scene", "pg_room") if not e.is_empty() else "pg_room", _mood())
-	var cap := _panel(stage, Vector2(60, 590), Vector2(560, 120), C_PANEL, 12)
-	cap.modulate.a = 0.94
-	_place(_lbl("HOME HUB · AGE %d · %d" % [GameState.age, GameState.year], 12, C_ORANGE, "bold"), cap, Vector2(20, 16), Vector2(520, 16))
-	_place(_wrap(_lbl("%s. What needs you right now?" % _city(), 22, C_TEXT, "bold"), 520), cap, Vector2(20, 38), Vector2(520, 60))
-
-	var card := _panel(stage, Vector2(780, 300), Vector2(440, 210), C_PANEL, 14, C_ORANGE, 1)
+	player_char = _char(PLAYER_LOOKS[player_look], _player_mood(), stage, Vector2(110, 250), Vector2(280, 420))
+	var card := _panel(stage, Vector2(470, 220), Vector2(700, 300), C_PANEL, 20, C_ORANGE, 2)
 	if e.is_empty():
-		_place(_lbl("A quiet season", 22, C_TEXT, "bold"), card, Vector2(24, 24), Vector2(390, 30))
-		_place(_wrap(_lbl("Nothing urgent needs you. Time passes.", 15, C_MUTED), 390), card, Vector2(24, 66), Vector2(390, 40))
-		var cont := _button("Let time pass", "238636", "ffffff", "2ea043", 15, "bold")
+		_place(_lbl("A quiet season", 30, C_TEXT, "bold"), card, Vector2(40, 40), Vector2(620, 40))
+		_place(_wrap(_lbl("Nothing needs you right now. Time passes.", 18, C_MUTED), 620), card, Vector2(40, 96), Vector2(620, 30))
+		var cont := _big_button("Let time pass")
 		cont.pressed.connect(_after_decision)
-		_place(cont, card, Vector2(24, 140), Vector2(200, 46))
+		_place(cont, card, Vector2(40, 200), Vector2(240, 56))
 		if not _maybe_shot("hub") and autoplay:
 			_after_decision.call_deferred()
 		return
+	var who: String = e.get("who", "")
+	var tx := 40
+	if CAST.has(who):
+		_char(CAST[who], e.get("mood", "neutral"), card, Vector2(24, 40), Vector2(150, 230))
+		tx = 196
 	var channel: String = e.get("channel", "person")
-	var icon: String = {"phone": "PHONE", "laptop": "LAPTOP", "person": "IN PERSON", "merge": "CONFLICT"}.get(channel if e.get("type", "") != "merge" else "merge", "IN PERSON")
-	_place(_lbl(icon, 12, C_ORANGE, "bold"), card, Vector2(24, 20), Vector2(390, 16))
-	_place(_wrap(_lbl(e.get("notify", e.get("speaker", "Someone") + " needs you"), 22, C_TEXT, "bold"), 390), card, Vector2(24, 42), Vector2(390, 60))
+	var kind := {"phone": "NEW MESSAGE", "laptop": "ON YOUR LAPTOP", "person": "SOMEONE WANTS TO TALK", "merge": "CLASH!"}
+	_place(_chip(kind.get("merge" if e.get("type", "") == "merge" else channel, "NEWS"), "b35900", "ffffff", 13), card, Vector2(tx, 40), Vector2(0, 0))
+	_place(_wrap(_lbl(e.get("notify", "Someone needs you"), 28, C_TEXT, "bold"), 700 - tx - 40), card, Vector2(tx, 80), Vector2(700 - tx - 40, 80))
 	if e.get("returned_from_stash", false):
-		_place(_lbl("You put this off last year. It's back.", 13, "c9a8ff"), card, Vector2(24, 108), Vector2(390, 18))
-	var open := _button("Open", "238636", "ffffff", "2ea043", 16, "bold")
+		_place(_lbl("You put this off last year. It's back.", 15, "c9a8ff"), card, Vector2(tx, 168), Vector2(460, 20))
+	var open := _big_button("Open")
 	open.pressed.connect(_open_pending)
-	_place(open, card, Vector2(24, 140), Vector2(160, 46))
+	_place(open, card, Vector2(tx, 210), Vector2(200, 56))
 	if _maybe_shot("hub"):
 		return
 	if autoplay:
@@ -432,122 +524,123 @@ func _show_decision(e: Dictionary) -> void:
 	_clear(stage)
 	_refresh_hud()
 	scene_view.set_scene(e.get("scene", "pg_room"), _mood())
-	var back := _button("← Back to hub", C_PANEL, C_TEXT, C_BORDER, 13)
+	var back := _button("← Home", C_PANEL, C_TEXT, C_BORDER, 13)
 	back.pressed.connect(_show_hub)
-	_place(back, stage, Vector2(24, 84), Vector2(140, 34))
+	_place(back, stage, Vector2(24, 84), Vector2(96, 34))
+	player_char = _char(PLAYER_LOOKS[player_look], _player_mood(), stage, Vector2(40, 170), Vector2(260, 380))
 
-	var cap := _panel(stage, Vector2(60, 560), Vector2(560, 160), C_PANEL, 12)
-	cap.modulate.a = 0.94
-	_place(_lbl(String(e.get("time", "Age %d" % GameState.age)).to_upper(), 12, C_ORANGE, "bold"), cap, Vector2(20, 16), Vector2(520, 16))
-	_place(_wrap(_lbl(e.get("caption", e.get("text", "")), 21, C_TEXT, "bold"), 520), cap, Vector2(20, 38), Vector2(520, 60))
-	tip_label = _wrap(_lbl("Tap ? on a card to learn the real git command.", 13, C_MUTED), 520)
-	_place(tip_label, cap, Vector2(20, 112), Vector2(520, 36))
-
+	var who: String = e.get("who", "")
 	var channel: String = e.get("channel", "person")
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
+	var has_char := CAST.has(who) and channel != "phone"
+
+	var nar := _panel(stage, Vector2(320, 84), Vector2(620, 74), C_PANEL, 14)
+	nar.modulate.a = 0.95
+	_place(_lbl(String(e.get("time", "")).to_upper(), 12, C_ORANGE, "bold"), nar, Vector2(18, 12), Vector2(580, 16))
+	_place(_lbl(e.get("caption", ""), 17, C_TEXT, "bold"), nar, Vector2(18, 34), Vector2(590, 26))
+
 	if channel == "phone":
-		var phone := _panel(stage, Vector2(820, 84), Vector2(400, 656), "05070c", 40)
-		var screen := _panel(phone, Vector2(12, 12), Vector2(376, 632), "0e1424", 30)
-		var head := _panel(screen, Vector2(0, 0), Vector2(376, 70), "18213a", 0)
-		var av := _panel(head, Vector2(18, 16), Vector2(40, 40), "c98b5b", 20)
-		var initial := _lbl(String(e.get("speaker", "?")).left(1), 16, "2a1a10", "bold")
-		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_place(initial, av, Vector2(0, 9), Vector2(40, 22))
-		_place(_lbl(e.get("speaker", ""), 16, C_TEXT, "bold"), head, Vector2(70, 16), Vector2(290, 20))
-		_place(_lbl("online", 12, C_MUTED), head, Vector2(70, 38), Vector2(200, 16))
+		var phone := _panel(stage, Vector2(960, 84), Vector2(290, 450), "05070c", 34)
+		var screen := _panel(phone, Vector2(10, 10), Vector2(270, 430), "0e1424", 26)
+		var head := _panel(screen, Vector2(0, 0), Vector2(270, 74), "18213a", 0)
+		if CAST.has(who):
+			_char(CAST[who], "neutral", head, Vector2(8, 4), Vector2(56, 70))
+		_place(_lbl(e.get("speaker", ""), 16, C_TEXT, "bold"), head, Vector2(72, 18), Vector2(190, 20))
+		_place(_lbl("on your phone", 12, C_MUTED), head, Vector2(72, 42), Vector2(190, 16))
 		var bubbles := VBoxContainer.new()
-		bubbles.add_theme_constant_override("separation", 6)
-		_place(bubbles, screen, Vector2(14, 82), Vector2(348, 0))
+		bubbles.add_theme_constant_override("separation", 8)
+		_place(bubbles, screen, Vector2(12, 88), Vector2(246, 0))
 		for m in e.get("messages", [e.get("text", "")]):
-			_add_bubble(bubbles, m, "232d47", 300)
-		list.set_meta("bubbles", bubbles)
-		_place(_lbl("$ life --help", 12, C_MUTED, "mono"), screen, Vector2(14, 632 - 26 - _cards_height(e)), Vector2(300, 16))
-		_place(list, screen, Vector2(14, 632 - 10 - _cards_height(e)), Vector2(348, 0))
-		_fill_cards(list, e, 348)
+			bubbles.add_child(_bubble(m, "232d47", 222, 15))
 	else:
-		var top := 128
-		var p := _panel(stage, Vector2(660, top), Vector2(580, 600), "0d1117" if channel == "laptop" else C_PANEL, 14, C_BORDER, 1)
-		var y := 20
-		if channel == "laptop":
-			_place(_lbl("$ life --help · %s" % e.get("speaker", ""), 13, C_MUTED, "mono"), p, Vector2(22, y), Vector2(530, 18))
-			y += 28
-		else:
-			var av := _panel(p, Vector2(22, y), Vector2(52, 52), "f3d9c4", 26)
-			var initial := _lbl(String(e.get("speaker", "?")).left(1), 20, "2a1a10", "bold")
-			initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_place(initial, av, Vector2(0, 12), Vector2(52, 26))
-			_place(_lbl(e.get("speaker", ""), 17, C_TEXT, "bold"), p, Vector2(88, y + 14), Vector2(460, 22))
-			y += 66
-		var text := _wrap(_lbl("\"%s\"" % e.get("text", "") if channel == "person" else e.get("text", ""), 16, C_TEXT), 536)
-		_place(text, p, Vector2(22, y), Vector2(536, 0))
-		var bubbles := VBoxContainer.new()
-		_place(bubbles, p, Vector2(22, y + 76), Vector2(536, 0))
-		list.set_meta("bubbles", bubbles)
-		var ch := _cards_height(e)
-		_place(_lbl("$ life --help", 12, C_MUTED, "mono"), p, Vector2(22, 600 - 30 - ch), Vector2(300, 16))
-		_place(list, p, Vector2(22, 600 - 12 - ch), Vector2(536, 0))
-		_fill_cards(list, e, 536)
+		if has_char:
+			_char(CAST[who], e.get("mood", "neutral"), stage, Vector2(980, 150), Vector2(270, 400))
+		var bw := 620 if has_char else 900
+		var bub := _panel(stage, Vector2(320, 176), Vector2(bw, 200), "fbf7ef", 22)
+		if has_char:
+			var tail := Polygon2D.new()
+			tail.polygon = PackedVector2Array([Vector2(bw - 2, 60), Vector2(bw + 34, 84), Vector2(bw - 2, 100)])
+			tail.color = Color("fbf7ef")
+			bub.add_child(tail)
+		_place(_lbl(e.get("speaker", ""), 14, "8a5a2b", "bold"), bub, Vector2(24, 18), Vector2(bw - 48, 18))
+		var text: String = e.get("text", "")
+		_place(_wrap(_lbl(text, 20, "1b2233"), bw - 48), bub, Vector2(24, 44), Vector2(bw - 48, 140))
+
+	var sx := 320
+	for opt in e.get("options", []):
+		var cmd: String = opt.get("command", "life.commit")
+		if SECONDARY.has(cmd):
+			var b := _button("%s  ·  %s" % [ACTIONS.get(cmd, cmd), cmd], C_PANEL, "c9a8ff" if cmd == "life.stash" else C_BLUE, C_BORDER, 13)
+			b.pressed.connect(_on_option.bind(opt, b))
+			b.tooltip_text = GIT_TIPS.get(cmd, "")
+			_place(b, stage, Vector2(sx, 392), Vector2(0, 36))
+			sx += int(b.get_minimum_size().x) + 10
+	hint_box = _wrap(_lbl("", 15, "1b2233"), 590)
+	var hs := _box("e9e1ff", 14)
+	hs.content_margin_left = 14
+	hs.content_margin_right = 14
+	hs.content_margin_top = 10
+	hs.content_margin_bottom = 10
+	hint_box.add_theme_stylebox_override("normal", hs)
+	hint_box.visible = false
+	_place(hint_box, stage, Vector2(320, 440), Vector2(620, 0))
+
+	var mains := []
+	for opt in e.get("options", []):
+		if not SECONDARY.has(opt.get("command", "life.commit")):
+			mains.append(opt)
+	choice_cards = []
+	var cw := 400
+	var total: int = mains.size() * cw + (mains.size() - 1) * 16
+	var x0: int = 640 - total / 2
+	for i in mains.size():
+		var card := _choice_card(mains[i], cw)
+		_place(card, stage, Vector2(x0 + i * (cw + 16), 560), Vector2(cw, 176))
+		choice_cards.append(card)
 	if _maybe_shot("decision"):
 		return
 	if autoplay:
 		_autoplay_pick.call_deferred(e)
 
 
-func _cards_height(e: Dictionary) -> int:
-	var n: int = e.get("options", []).size()
-	return n * 84 - 8
-
-
-func _add_bubble(box: VBoxContainer, text: String, bg: String, width: int) -> void:
-	var l := _wrap(_lbl(text, 14, C_TEXT), width)
-	var st := _box(bg, 12)
+func _bubble(text: String, bg: String, width: int, sz: int) -> Label:
+	var l := _wrap(_lbl(text, sz, C_TEXT), width)
+	var st := _box(bg, 14)
 	st.content_margin_left = 12
 	st.content_margin_right = 12
 	st.content_margin_top = 8
 	st.content_margin_bottom = 8
 	l.add_theme_stylebox_override("normal", st)
 	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(l)
+	return l
 
 
-func _fill_cards(list: VBoxContainer, e: Dictionary, width: int) -> void:
-	for opt in e.get("options", []):
-		list.add_child(_command_card(opt, width, list))
-
-
-func _command_card(opt: Dictionary, width: int, list: VBoxContainer) -> Button:
+func _choice_card(opt: Dictionary, width: int) -> Button:
 	var cmd: String = opt.get("command", "life.commit")
-	var b := _button("")
-	b.custom_minimum_size = Vector2(width, 76)
+	var b := _button("", C_CARD, C_TEXT, C_BORDER)
 	var inner := Control.new()
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(inner, b, Vector2(14, 8), Vector2(width - 28, 60))
-	var action := _lbl(ACTIONS.get(cmd, "Decide"), 13, CMD_COLORS.get(cmd, C_GREEN), "bold")
-	_place(action, inner, Vector2(0, 0), Vector2(160, 18))
-	var git := _lbl(cmd, 12, C_MUTED, "mono")
-	_place(git, inner, Vector2(action.get_minimum_size().x + 10, 1), Vector2(200, 18))
-	var q := _button("?", C_PANEL, C_MUTED, C_BORDER, 12, "bold")
+	_place(inner, b, Vector2(18, 14), Vector2(width - 36, 150))
+	_place(_chip(ACTIONS.get(cmd, "DECIDE"), CMD_COLORS.get(cmd, "238636")), inner, Vector2(0, 0), Vector2(0, 0))
+	var label := _wrap(_lbl(opt.get("label", ""), 19, C_TEXT, "bold"), width - 36)
+	label.max_lines_visible = 2
+	_place(label, inner, Vector2(0, 32), Vector2(width - 36, 54))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(row, inner, Vector2(0, 92), Vector2(width - 36, 24))
+	for chip in _effect_chips(opt):
+		row.add_child(chip)
+	_place(_lbl(cmd, 12, C_MUTED, "mono"), inner, Vector2(0, 128), Vector2(200, 16))
+	var q := _button("?", C_PANEL, C_MUTED, C_BORDER, 13, "bold")
 	q.tooltip_text = "What is this in real git?"
 	q.pressed.connect(_show_tip.bind(cmd))
-	_place(q, inner, Vector2(width - 28 - 30, -2), Vector2(30, 24))
-	var label := _lbl(opt.get("label", ""), 15, C_TEXT, "bold")
-	label.clip_text = true
-	_place(label, inner, Vector2(0, 21), Vector2(width - 70, 22))
-	var preview := ""
-	if INFO_COMMANDS.has(cmd):
-		preview = "No time spent. Learn something first."
-	elif cmd == "life.stash":
-		preview = "Comes back next year. Putting it off twice is a regret."
-	else:
-		preview = "life.branch preview: " + _arrows(opt)
-	_place(_lbl(preview, 12, C_MUTED), inner, Vector2(0, 45), Vector2(width - 40, 16))
-	b.pressed.connect(_on_option.bind(opt, b, list))
+	_place(q, inner, Vector2(width - 36 - 32, 120), Vector2(32, 28))
+	b.pressed.connect(_on_option.bind(opt, b))
 	return b
 
 
-func _arrows(opt: Dictionary) -> String:
-	var parts := []
+func _effect_chips(opt: Dictionary) -> Array:
+	var chips := []
 	var eff: Dictionary = opt.get("effects", {})
 	for key in METERS:
 		if eff.has(key) and int(eff[key]) != 0:
@@ -555,45 +648,75 @@ func _arrows(opt: Dictionary) -> String:
 			var a := "↑" if d > 0 else "↓"
 			if absi(d) >= 15:
 				a += a
-			parts.append("%s %s" % [METERS[key], a])
+			chips.append(_chip("%s %s" % [METERS[key], a], "2a3346", METER_COLORS[key], 12))
 	for key in opt.get("random", {}):
 		if METERS.has(key):
-			parts.append("%s ?" % METERS[key])
+			chips.append(_chip("%s ?" % METERS[key], "2a3346", METER_COLORS[key], 12))
 	if opt.has("delayed"):
-		parts.append("consequences later")
-	return " · ".join(PackedStringArray(parts)) if not parts.is_empty() else "no visible change"
+		chips.append(_chip("later…", "2a3346", C_ORANGE, 12))
+	return chips
 
 
 func _show_tip(cmd: String) -> void:
-	if tip_label:
-		tip_label.text = GIT_TIPS.get(cmd, "")
-		tip_label.add_theme_color_override("font_color", Color("79c0ff"))
+	_show_toast(GIT_TIPS.get(cmd, ""), C_BLUE)
 
 
-func _on_option(opt: Dictionary, b: Button, list: VBoxContainer) -> void:
+func _on_option(opt: Dictionary, b: Button) -> void:
 	var cmd: String = opt.get("command", "life.commit")
 	if INFO_COMMANDS.has(cmd):
 		GameState.apply_effects(opt.get("effects", {}))
-		var bubbles: VBoxContainer = list.get_meta("bubbles")
-		_add_bubble(bubbles, opt.get("hint", ""), "2a2147", 300 if bubbles.size.x < 400 else 500)
+		if hint_box:
+			hint_box.text = opt.get("hint", "")
+			hint_box.visible = true
 		if b:
 			b.disabled = true
 		_refresh_hud()
 		return
+	for c in choice_cards:
+		(c as Button).disabled = true
 	if cmd == "life.stash":
 		GameState.stash_event(pending_event)
 		year_log.append("Put off: %s" % pending_event.get("title", ""))
-		_show_toast("$ life.stash · it will come back", "c9a8ff")
+		_show_toast("$ life.stash  ·  it will come back", "c9a8ff")
 		pending_event = {}
-		_after_decision()
+		_react("worried", [])
 		return
 	var msg: String = opt.get("message", String(opt.get("label", "")).to_lower())
+	var before := GameState.meters.duplicate()
 	var changes := GameState.apply_option(opt, pending_event.get("id", ""))
 	GameState.commit(msg)
 	year_log.append("%s  ·  %s" % [msg, changes])
-	_show_toast("$ %s -m \"%s\"   %s" % ["life.commit" if cmd == "life.commit" else cmd + " && life.commit", msg, changes])
+	_show_toast("$ %s -m \"%s\"" % ["life.commit" if cmd == "life.commit" else cmd + " && life.commit", msg])
 	pending_event = {}
-	_after_decision()
+	var net := 0
+	var deltas := []
+	for key in METERS:
+		var d := int(GameState.meters[key]) - int(before[key])
+		net += d
+		if d != 0:
+			deltas.append([key, d])
+	_react("happy" if net > 0 else ("sad" if net < -4 else "neutral"), deltas)
+
+
+## The player's face reacts and the meter changes float up, then the game moves on.
+func _react(mood: String, deltas: Array) -> void:
+	_refresh_hud()
+	if player_char:
+		player_char.call("set_mood", mood)
+		var y := 0
+		for d in deltas:
+			var chip := _chip("%s %+d" % [METERS[d[0]], d[1]], "0f1420", METER_COLORS[d[0]], 15)
+			_place(chip, stage, player_char.position + Vector2(210, 30 + y), Vector2(0, 0))
+			var tw := create_tween()
+			tw.tween_property(chip, "position:y", chip.position.y - 40, 1.4)
+			tw.parallel().tween_property(chip, "modulate:a", 0.0, 1.4).set_delay(0.6)
+			y += 34
+	if autoplay:
+		_after_decision.call_deferred()
+		return
+	var tw2 := create_tween()
+	tw2.tween_interval(1.6)
+	tw2.tween_callback(_after_decision)
 
 
 # ================================================================ merge conflict
@@ -606,50 +729,49 @@ func _show_merge(e: Dictionary) -> void:
 	merge_ui = {"buttons": []}
 	if autoplay:
 		print("MERGE SHOWN at age %d" % GameState.age)
-	var bg := _panel(stage, Vector2(24, 80), Vector2(1232, 660), "0d1117", 14, C_BORDER, 1)
-	var back := _button("← Back to hub", C_PANEL, C_TEXT, C_BORDER, 13)
+	var back := _button("← Home", C_PANEL, C_TEXT, C_BORDER, 13)
 	back.pressed.connect(_show_hub)
-	_place(back, bg, Vector2(20, 16), Vector2(140, 32))
-	_place(_lbl("CONFLICT (content): Merge conflict in %s" % e.get("conflict_file", "life.plan"), 14, "ff9b8f", "mono"), bg, Vector2(180, 22), Vector2(800, 20))
-	_place(_lbl(e.get("caption", ""), 20, C_TEXT, "bold"), bg, Vector2(20, 60), Vector2(800, 28))
-	_place(_lbl("Automatic merge failed. Choose what to keep for each day, then commit.", 14, C_MUTED), bg, Vector2(20, 94), Vector2(780, 20))
+	_place(back, stage, Vector2(24, 84), Vector2(96, 34))
+	var head := _panel(stage, Vector2(140, 84), Vector2(1116, 74), C_PANEL, 14)
+	_place(_chip("CLASH!  life.merge", "b62324", "ffffff", 13), head, Vector2(18, 12), Vector2(0, 0))
+	_place(_lbl(e.get("caption", ""), 19, C_TEXT, "bold"), head, Vector2(18, 40), Vector2(1080, 26))
+
+	var voices: Array = e.get("voices", [])
+	var vx := [24, 1030]
+	for i in mini(voices.size(), 2):
+		var v: Dictionary = voices[i]
+		if CAST.has(v.get("who", "")):
+			_char(CAST[v["who"]], v.get("mood", "worried"), stage, Vector2(vx[i], 330), Vector2(226, 330))
+		var q := _panel(stage, Vector2(vx[i], 176), Vector2(226, 150), "fbf7ef", 18)
+		_place(_lbl(v.get("name", ""), 14, "8a5a2b", "bold"), q, Vector2(14, 12), Vector2(200, 18))
+		_place(_wrap(_lbl(v.get("quote", ""), 15, "1b2233"), 198), q, Vector2(14, 34), Vector2(198, 110))
+
 	var hunks: Array = e.get("hunks", [])
-	var y := 132
+	var y := 176
 	for i in hunks.size():
 		var h: Dictionary = hunks[i]
-		var hp := _panel(bg, Vector2(20, y), Vector2(800, 160), "161b22", 10, "30363d", 1)
-		_place(_lbl(h.get("date", ""), 16, C_TEXT, "bold"), hp, Vector2(14, 14), Vector2(300, 22))
+		var hp := _panel(stage, Vector2(268, y), Vector2(744, 150), C_PANEL, 14, C_BORDER, 1)
+		_place(_lbl(h.get("date", ""), 18, C_TEXT, "bold"), hp, Vector2(18, 14), Vector2(200, 24))
+		_place(_lbl("Work:  " + h.get("career", ""), 15, "79c0ff"), hp, Vector2(18, 48), Vector2(700, 22))
+		_place(_lbl("Family:  " + h.get("family", ""), 15, "f778ba"), hp, Vector2(18, 76), Vector2(700, 22))
 		var row := []
-		var bx := 470
-		for side in [["career", "Keep career"], ["family", "Keep family"], ["both", "Try both"]]:
-			var sb := _button(side[1], "21262d", "c9d1d9", "30363d", 13, "bold")
+		var bx := 18
+		for side in [["career", "Keep work", "1f6feb"], ["family", "Keep family", "bf3989"], ["both", "Try both", "9e6a03"]]:
+			var sb := _button(side[1], "21262d", "c9d1d9", "30363d", 14, "bold")
 			sb.pressed.connect(_on_merge_pick.bind(i, side[0], e))
-			_place(sb, hp, Vector2(bx, 10), Vector2(102, 32))
-			row.append([side[0], sb])
-			bx += 108
+			_place(sb, hp, Vector2(bx, 106), Vector2(132, 34))
+			row.append([side[0], sb, side[2]])
+			bx += 142
 		merge_ui["buttons"].append(row)
-		var code := _panel(hp, Vector2(14, 52), Vector2(772, 96), "0d1117", 6)
-		_place(_lbl("<<<<<<< career (%s)" % e.get("career_label", "work"), 13, "8b949e", "mono"), code, Vector2(12, 6), Vector2(740, 16))
-		_place(_lbl(h.get("career", ""), 13, "79c0ff", "mono"), code, Vector2(12, 24), Vector2(740, 16))
-		_place(_lbl("=======", 13, "8b949e", "mono"), code, Vector2(12, 42), Vector2(740, 16))
-		_place(_lbl(h.get("family", ""), 13, "f778ba", "mono"), code, Vector2(12, 60), Vector2(740, 16))
-		_place(_lbl(">>>>>>> family (%s)" % e.get("family_label", "home"), 13, "8b949e", "mono"), code, Vector2(12, 76), Vector2(740, 16))
-		y += 172
-	var ry := 20
-	for v in e.get("voices", []):
-		var vp := _panel(bg, Vector2(840, ry), Vector2(372, 118), "161b22", 12, "30363d", 1)
-		_place(_lbl(v.get("name", ""), 15, C_TEXT, "bold"), vp, Vector2(14, 12), Vector2(340, 20))
-		_place(_lbl(v.get("role", ""), 12, C_MUTED), vp, Vector2(14, 34), Vector2(340, 16))
-		_place(_wrap(_lbl("\"%s\"" % v.get("quote", ""), 14, C_TEXT), 344), vp, Vector2(14, 56), Vector2(344, 50))
-		ry += 130
-	var dp := _panel(bg, Vector2(840, ry), Vector2(372, 110), "0f1a14", 12, "2e5a3c", 1)
-	_place(_lbl("$ life.diff --merge", 12, C_GREEN, "mono"), dp, Vector2(14, 12), Vector2(340, 16))
-	merge_ui["effect"] = _wrap(_lbl("Pick a side for each day to see what it costs.", 15, C_TEXT, "bold"), 344)
-	_place(merge_ui["effect"], dp, Vector2(14, 36), Vector2(344, 60))
-	var commit := _button("Resolve all days first", "21262d", C_MUTED, "30363d", 13, "mono")
+		y += 162
+	var dp := _panel(stage, Vector2(268, 666), Vector2(470, 62), "0f1a14", 12, "2e5a3c", 1)
+	_place(_lbl("life.diff", 12, C_GREEN, "mono"), dp, Vector2(14, 8), Vector2(200, 16))
+	merge_ui["effect"] = _lbl("Choose for each day to see what it costs.", 15, C_TEXT, "bold")
+	_place(merge_ui["effect"], dp, Vector2(14, 30), Vector2(450, 22))
+	var commit := _button("Choose all 3 days first", "21262d", C_MUTED, "30363d", 15, "bold")
 	commit.disabled = true
 	commit.pressed.connect(_on_merge_commit.bind(e))
-	_place(commit, bg, Vector2(840, ry + 124), Vector2(372, 48))
+	_place(commit, stage, Vector2(752, 666), Vector2(260, 62))
 	merge_ui["commit"] = commit
 	if _maybe_shot("merge"):
 		if autoplay:
@@ -664,11 +786,10 @@ func _show_merge(e: Dictionary) -> void:
 
 func _on_merge_pick(i: int, side: String, e: Dictionary) -> void:
 	merge_picks[i] = side
-	var on := {"career": "1f6feb", "family": "bf3989", "both": "9e6a03"}
-	for pair in merge_ui["buttons"][i]:
-		var b: Button = pair[1]
-		var chosen: bool = pair[0] == side
-		var st := _box(on[pair[0]] if chosen else "21262d", 8, "30363d", 1)
+	for trio in merge_ui["buttons"][i]:
+		var b: Button = trio[1]
+		var chosen: bool = trio[0] == side
+		var st := _box(trio[2] if chosen else "21262d", 10, "30363d", 1)
 		b.add_theme_stylebox_override("normal", st)
 		b.add_theme_stylebox_override("hover", st)
 		b.add_theme_color_override("font_color", Color("ffffff" if chosen else "c9d1d9"))
@@ -677,12 +798,12 @@ func _on_merge_pick(i: int, side: String, e: Dictionary) -> void:
 	for k in totals:
 		if int(totals[k]) != 0:
 			parts.append("%s %+d" % [String(k).capitalize(), totals[k]])
-	merge_ui["effect"].text = " · ".join(PackedStringArray(parts)) if not parts.is_empty() else "No change yet"
+	merge_ui["effect"].text = "  ".join(PackedStringArray(parts)) if not parts.is_empty() else "No change yet"
 	var commit: Button = merge_ui["commit"]
 	if merge_picks.size() == e.get("hunks", []).size():
 		commit.disabled = false
-		commit.text = "life.commit -m \"%s\"" % _merge_message(e)
-		var st := _box("238636", 8, "2ea043", 1)
+		commit.text = "DECIDE  ·  life.commit"
+		var st := _box("238636", 10, "2ea043", 1)
 		commit.add_theme_stylebox_override("normal", st)
 		commit.add_theme_stylebox_override("hover", st)
 		commit.add_theme_color_override("font_color", Color("ffffff"))
@@ -697,7 +818,7 @@ func _merge_totals(e: Dictionary) -> Dictionary:
 	return totals
 
 
-func _merge_message(e: Dictionary) -> String:
+func _merge_message() -> String:
 	var vals := merge_picks.values()
 	if vals.count("family") == vals.size():
 		return "resolve: family first"
@@ -711,7 +832,7 @@ func _on_merge_commit(e: Dictionary) -> void:
 	var key := int(e.get("key_hunk", -1))
 	if key >= 0 and merge_picks.get(key, "") == "career":
 		opt["regret"] = e.get("regret", "chose work over family")
-	var msg := _merge_message(e)
+	var msg := _merge_message()
 	var changes := GameState.apply_option(opt, e.get("id", ""))
 	GameState.commit(msg)
 	year_log.append("%s  ·  %s" % [msg, changes])
@@ -739,29 +860,32 @@ func _after_decision() -> void:
 func _show_recap() -> void:
 	_clear(stage)
 	_refresh_hud()
-	var p := _panel(stage, Vector2(290, 130), Vector2(700, 520), C_PANEL, 16, C_BORDER, 1)
-	_place(_lbl("YEAR RECAP", 12, C_ORANGE, "bold"), p, Vector2(32, 28), Vector2(600, 16))
-	_place(_lbl("%d · you are turning %d" % [GameState.year, GameState.age + 1], 28, C_TEXT, "bold"), p, Vector2(32, 50), Vector2(640, 38))
+	_char(PLAYER_LOOKS[player_look], _player_mood(), stage, Vector2(30, 260), Vector2(250, 400))
+	var p := _panel(stage, Vector2(300, 100), Vector2(700, 600), C_PANEL, 20, C_BORDER, 1)
+	_place(_chip("YEAR RECAP", "b35900", "ffffff", 13), p, Vector2(36, 32), Vector2(0, 0))
+	_place(_lbl("%d  ·  you're about to turn %d" % [GameState.year, GameState.age + 1], 28, C_TEXT, "bold"), p, Vector2(36, 66), Vector2(640, 38))
+	_place(_lbl("This year you decided:", 15, C_MUTED), p, Vector2(36, 120), Vector2(640, 20))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	_place(box, p, Vector2(32, 108), Vector2(636, 0))
+	box.add_theme_constant_override("separation", 10)
+	_place(box, p, Vector2(36, 150), Vector2(628, 0))
 	if year_log.is_empty():
-		box.add_child(_lbl("A quiet year.", 15, C_MUTED))
+		box.add_child(_lbl("A quiet year.", 16, C_MUTED))
 	for line in year_log:
-		box.add_child(_wrap(_lbl("• " + line, 14, C_TEXT), 636))
+		box.add_child(_wrap(_lbl("•  " + line, 16, C_TEXT), 628))
 	var n := GameState.unpushed_count()
 	if n > 0:
-		_place(_wrap(_lbl("%d decision(s) are still only in your head. If something happens to you, life.clone can only bring back what you pushed." % n, 14, C_ORANGE), 636), p, Vector2(32, 352), Vector2(636, 44))
-		var push := _button("Tell everyone, then continue · life.push", "238636", "ffffff", "2ea043", 14, "bold")
+		var warn := _panel(p, Vector2(36, 380), Vector2(628, 86), "2a1f10", 12, "6b4a1a", 1)
+		_place(_wrap(_lbl("You haven't told anyone about %d decision(s). If something happens to you, life.clone can only bring back what you told people (pushed)." % n, 15, C_ORANGE), 596), warn, Vector2(16, 14), Vector2(596, 60))
+		var push := _big_button("Tell everyone  ·  life.push")
 		push.pressed.connect(_finish_year.bind(true))
-		_place(push, p, Vector2(32, 430), Vector2(360, 48))
-		var skip := _button("Continue without telling", C_CARD, C_TEXT, C_BORDER, 14)
+		_place(push, p, Vector2(36, 500), Vector2(320, 56))
+		var skip := _button("Not now", C_CARD, C_TEXT, C_BORDER, 16)
 		skip.pressed.connect(_finish_year.bind(false))
-		_place(skip, p, Vector2(408, 430), Vector2(260, 48))
+		_place(skip, p, Vector2(372, 500), Vector2(160, 56))
 	else:
-		var cont := _button("Continue", "238636", "ffffff", "2ea043", 15, "bold")
+		var cont := _big_button("Next year")
 		cont.pressed.connect(_finish_year.bind(false))
-		_place(cont, p, Vector2(32, 430), Vector2(200, 48))
+		_place(cont, p, Vector2(36, 500), Vector2(220, 56))
 	if _maybe_shot("recap"):
 		return
 	if autoplay:
@@ -773,7 +897,7 @@ func _finish_year(push: bool) -> void:
 		GameState.push()
 	var drift := GameState.advance_year()
 	year_log = []
-	_show_toast("Happy birthday: you're %d. %s" % [GameState.age, drift], C_ORANGE)
+	_show_toast("You're %d now.  %s" % [GameState.age, drift], C_ORANGE)
 	var crisis := GameState.check_crisis()
 	for line in crisis["messages"]:
 		year_log.append(line)
@@ -787,25 +911,26 @@ func _show_death(reason: String) -> void:
 	_clear(stage)
 	_refresh_hud()
 	scene_view.set_scene(scene_view.scene_name, 0.0)
-	var p := _panel(stage, Vector2(290, 170), Vector2(700, 420), "1a0d10", 16, "6e2a2f", 1)
+	_char(PLAYER_LOOKS[player_look], "ko", stage, Vector2(60, 260), Vector2(250, 400))
+	var p := _panel(stage, Vector2(340, 150), Vector2(700, 460), "1a0d10", 20, "6e2a2f", 1)
 	_place(_lbl("fatal: process life terminated", 26, C_RED, "mono"), p, Vector2(40, 40), Vector2(620, 34))
-	_place(_wrap(_lbl(reason, 17, C_TEXT), 620), p, Vector2(40, 92), Vector2(620, 50))
+	_place(_wrap(_lbl(reason, 18, C_TEXT), 620), p, Vector2(40, 92), Vector2(620, 50))
 	if GameState.clones_left > 0:
 		var lost := GameState.unpushed_count()
-		_place(_wrap(_lbl("Come back from your last push, at age %d. %d decision(s) you never pushed will be lost. Clones left: %d." % [GameState.last_push["age"], lost, GameState.clones_left], 15, C_MUTED), 620), p, Vector2(40, 160), Vector2(620, 50))
-		_place(_wrap(_lbl(GIT_TIPS["life.clone"], 13, "79c0ff"), 620), p, Vector2(40, 226), Vector2(620, 36))
-		var b := _button("Come back · life.clone", "238636", "ffffff", "2ea043", 16, "bold")
+		_place(_wrap(_lbl("You can come back at age %d, the last time you told everyone (pushed). %d decision(s) you never pushed will be lost. Clones left: %d." % [GameState.last_push["age"], lost, GameState.clones_left], 16, C_MUTED), 620), p, Vector2(40, 162), Vector2(620, 70))
+		_place(_wrap(_lbl(GIT_TIPS["life.clone"], 14, C_BLUE), 620), p, Vector2(40, 250), Vector2(620, 40))
+		var b := _big_button("Come back  ·  life.clone")
 		b.pressed.connect(_on_clone)
-		_place(b, p, Vector2(40, 320), Vector2(280, 52))
+		_place(b, p, Vector2(40, 360), Vector2(320, 58))
 		if _maybe_shot("death"):
 			return
 		if autoplay:
 			_on_clone.call_deferred()
 	else:
-		_place(_lbl("No clones left.", 16, C_MUTED), p, Vector2(40, 170), Vector2(620, 24))
-		var b := _button("See the life you lived", C_CARD, C_TEXT, C_BORDER, 16, "bold")
+		_place(_lbl("No clones left.", 17, C_MUTED), p, Vector2(40, 170), Vector2(620, 24))
+		var b := _button("See the life you lived", C_CARD, C_TEXT, C_BORDER, 17, "bold")
 		b.pressed.connect(_show_ending.bind("No clones left. Your story ends at age %d." % GameState.age))
-		_place(b, p, Vector2(40, 320), Vector2(280, 52))
+		_place(b, p, Vector2(40, 360), Vector2(320, 58))
 		if autoplay:
 			_show_ending.call_deferred("No clones left. Your story ends at age %d." % GameState.age)
 
@@ -814,7 +939,7 @@ func _on_clone() -> void:
 	var lost := GameState.do_clone()
 	year_log = []
 	pending_event = {}
-	_show_toast("$ life.clone · back at age %d · %d decision(s) lost" % [GameState.age, lost], C_RED)
+	_show_toast("$ life.clone  ·  back at age %d  ·  %d decision(s) lost" % [GameState.age, lost], C_RED)
 	_go_hub()
 
 
@@ -825,28 +950,29 @@ func _show_ending(title: String) -> void:
 	_refresh_hud()
 	scene_view.set_scene("home", 1.0)
 	var s := GameState
-	var p := _panel(stage, Vector2(240, 100), Vector2(800, 620), C_PANEL, 16, C_BORDER, 1)
-	_place(_lbl("$ life.log --summary", 13, C_GREEN, "mono"), p, Vector2(36, 28), Vector2(700, 18))
-	_place(_wrap(_lbl(title, 26, C_TEXT, "bold"), 728), p, Vector2(36, 54), Vector2(728, 70))
-	_place(_lbl("%s · %s engineer · age %d · %s" % [s.player_name, s.branch, s.age, _city()], 15, C_MUTED), p, Vector2(36, 128), Vector2(728, 20))
+	_char(PLAYER_LOOKS[player_look], _player_mood(), stage, Vector2(30, 260), Vector2(250, 400))
+	var p := _panel(stage, Vector2(300, 90), Vector2(820, 640), C_PANEL, 20, C_BORDER, 1)
+	_place(_chip("YOUR LIFE SO FAR  ·  life.log", "1f6feb", "ffffff", 13), p, Vector2(36, 28), Vector2(0, 0))
+	_place(_wrap(_lbl(title, 26, C_TEXT, "bold"), 748), p, Vector2(36, 62), Vector2(748, 70))
+	_place(_lbl("%s  ·  %s engineer  ·  age %d  ·  %s" % [s.player_name, s.branch, s.age, _city()], 15, C_MUTED), p, Vector2(36, 136), Vector2(748, 20))
 	var x := 36
 	for key in METERS:
-		var mp := _panel(p, Vector2(x, 166), Vector2(136, 64), C_CARD, 10)
-		_place(_lbl(METERS[key], 12, C_MUTED), mp, Vector2(12, 8), Vector2(110, 16))
-		_place(_lbl(str(s.meters[key]), 24, METER_COLORS[key], "bold"), mp, Vector2(12, 26), Vector2(110, 30))
-		x += 146
+		var mp := _panel(p, Vector2(x, 172), Vector2(140, 70), C_CARD, 12)
+		_place(_lbl(METERS[key], 13, C_MUTED), mp, Vector2(14, 10), Vector2(110, 16))
+		_place(_lbl(str(s.meters[key]), 26, METER_COLORS[key], "bold"), mp, Vector2(14, 30), Vector2(110, 32))
+		x += 150
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	_place(box, p, Vector2(36, 250), Vector2(728, 0))
-	box.add_child(_lbl("Decisions: %d committed, %d pushed" % [s.commits.size(), s.pushed_count()], 15, C_TEXT))
+	box.add_theme_constant_override("separation", 8)
+	_place(box, p, Vector2(36, 264), Vector2(748, 0))
+	box.add_child(_lbl("Decisions: %d made, %d told to everyone" % [s.commits.size(), s.pushed_count()], 16, C_TEXT))
 	for sc in s.scars:
-		box.add_child(_wrap(_lbl("Clone scar: " + sc, 14, C_RED), 728))
+		box.add_child(_wrap(_lbl("Clone scar: " + sc, 15, C_RED), 748))
 	for r in s.regrets:
-		box.add_child(_wrap(_lbl("Regret: " + r, 14, C_ORANGE), 728))
-	box.add_child(_wrap(_lbl("Git ideas you used: commit, push, stash, pull, fetch, merge, conflict, clone, log.", 14, "79c0ff"), 728))
-	var again := _button("Start a new life · life.init", "238636", "ffffff", "2ea043", 15, "bold")
+		box.add_child(_wrap(_lbl("Regret: " + r, 15, C_ORANGE), 748))
+	box.add_child(_wrap(_lbl("Git ideas you used: commit, push, stash, pull, fetch, merge, conflict, clone, log.", 15, C_BLUE), 748))
+	var again := _big_button("Start a new life")
 	again.pressed.connect(_show_profile)
-	_place(again, p, Vector2(36, 548), Vector2(280, 48))
+	_place(again, p, Vector2(36, 556), Vector2(260, 56))
 	if _maybe_shot("ending"):
 		return
 	if autoplay:
@@ -865,15 +991,15 @@ func _on_status() -> void:
 	var m := []
 	for key in METERS:
 		m.append("%s %d" % [METERS[key], GameState.meters[key]])
-	_show_toast("$ life.status · " + " · ".join(PackedStringArray(m)) + " · clones %d" % GameState.clones_left, "79c0ff")
+	_show_toast("$ life.status  ·  " + "  ".join(PackedStringArray(m)) + "  ·  clones %d" % GameState.clones_left, C_BLUE)
 
 
 func _on_push() -> void:
 	if GameState.unpushed_count() == 0:
-		_show_toast("$ life.push · Everything up-to-date", "79c0ff")
+		_show_toast("$ life.push  ·  everyone already knows", C_BLUE)
 		return
 	var n := GameState.push()
-	_show_toast("$ life.push · told family, manager and friends about %d decision(s). Progress saved." % n)
+	_show_toast("$ life.push  ·  told family, manager and friends about %d decision(s)" % n)
 	_refresh_hud()
 
 
@@ -883,25 +1009,25 @@ func _show_log() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.45)
 	_place(dim, overlay, Vector2.ZERO, Vector2(1280, 800))
-	var p := _panel(overlay, Vector2(800, 80), Vector2(456, 660), C_PANEL, 14, C_BORDER, 1)
-	_place(_lbl("$ life.log · your story so far", 14, C_GREEN, "mono"), p, Vector2(20, 18), Vector2(380, 18))
+	var p := _panel(overlay, Vector2(800, 80), Vector2(456, 660), C_PANEL, 16, C_BORDER, 1)
+	_place(_lbl("My story  ·  life.log", 18, C_TEXT, "bold"), p, Vector2(20, 18), Vector2(340, 24))
 	var close := _button("Close", C_CARD, C_TEXT, C_BORDER, 13)
 	close.pressed.connect(_close_overlay)
-	_place(close, p, Vector2(370, 12), Vector2(70, 30))
+	_place(close, p, Vector2(366, 14), Vector2(74, 32))
 	var scroll := ScrollContainer.new()
-	_place(scroll, p, Vector2(20, 56), Vector2(420, 590))
+	_place(scroll, p, Vector2(20, 60), Vector2(420, 586))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(400, 0)
 	scroll.add_child(box)
 	var commits: Array = GameState.commits
 	if commits.is_empty():
-		box.add_child(_lbl("No commits yet.", 14, C_MUTED))
+		box.add_child(_lbl("No decisions yet.", 15, C_MUTED))
 	for i in range(commits.size() - 1, -1, -1):
 		var c: Dictionary = commits[i]
 		var h := "%07x" % (hash(String(c["message"]) + str(c["age"])) & 0xFFFFFFF)
-		box.add_child(_lbl("%s  %d · age %d%s" % [h, c["year"], c["age"], "" if c["pushed"] else "  (not pushed)"], 12, C_GREEN if c["pushed"] else C_ORANGE, "mono"))
-		box.add_child(_wrap(_lbl(c["message"], 14, C_TEXT), 400))
+		box.add_child(_lbl("%s  ·  %d  ·  age %d%s" % [h, c["year"], c["age"], "" if c["pushed"] else "  ·  not told yet"], 12, C_GREEN if c["pushed"] else C_ORANGE, "mono"))
+		box.add_child(_wrap(_lbl(c["message"], 15, C_TEXT), 400))
 
 
 func _close_overlay() -> void:
@@ -917,6 +1043,6 @@ func _autoplay_pick(e: Dictionary) -> void:
 	var choices: Array = e.get("options", []).filter(func(o): return not INFO_COMMANDS.has(o.get("command", "life.commit")))
 	if fragile:
 		choices.sort_custom(func(a, b): return int(a.get("effects", {}).get("health", 0)) < int(b.get("effects", {}).get("health", 0)))
-		_on_option(choices[0], null, null)
+		_on_option(choices[0], null)
 		return
-	_on_option(choices.pick_random(), null, null)
+	_on_option(choices.pick_random(), null)

@@ -423,12 +423,12 @@ func _show_title() -> void:
 	var start := _big_button("Play the adventure")
 	start.pressed.connect(_choose_mode.bind("adventure"))
 	_place(start, p, Vector2(110, 250), Vector2(280, 56))
+	var city := _button("Live a week in Pune (daily life)", "1f6feb", "ffffff", "388bfd", 15, "bold")
+	city.pressed.connect(_choose_mode.bind("city"))
+	_place(city, p, Vector2(110, 314), Vector2(280, 44))
 	var story := _button("Story mode (cards only)", C_CARD, C_TEXT, C_BORDER, 15)
 	story.pressed.connect(_choose_mode.bind("story"))
-	_place(story, p, Vector2(110, 318), Vector2(280, 44))
-	var note := _lbl("Couples mode coming soon", 12, C_MUTED)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(note, p, Vector2(0, 372), Vector2(500, 18))
+	_place(story, p, Vector2(110, 366), Vector2(280, 40))
 
 
 func _choose_mode(m: String) -> void:
@@ -971,6 +971,9 @@ func _start_life(n: String, br: String) -> void:
 	GameState.look = player_look
 	if mode == "adventure" and not autoplay:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/level.tscn")
+		return
+	if mode == "city" and not autoplay:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")
 		return
 	if fragile:
 		GameState.meters["health"] = 12

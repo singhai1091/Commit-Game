@@ -1,0 +1,78 @@
+{
+ "id": "pune",
+ "name": "Pune",
+ "country": "India",
+ "currency": "INR",
+ "symbol": "₹",
+ "km_per_px": 0.035,
+ "default_salary": 40000,
+ "home_place": "home",
+ "work_place": "office",
+ "note": "Stylised map based on Pune's real neighbourhoods. Prices are rough 2026 figures for a young engineer and are simplified for play.",
+ "areas": [
+  {"name": "Hinjewadi", "pos": [110, 300], "r": 80, "color": "d9e4f2"},
+  {"name": "Wakad", "pos": [235, 235], "r": 58, "color": "f2e6d0"},
+  {"name": "Baner", "pos": [320, 330], "r": 62, "color": "e2efd9"},
+  {"name": "Aundh", "pos": [405, 255], "r": 55, "color": "efe2ef"},
+  {"name": "Kothrud", "pos": [300, 545], "r": 75, "color": "f2e6d0"},
+  {"name": "Shivajinagar", "pos": [495, 395], "r": 55, "color": "e8e0f5"},
+  {"name": "Deccan", "pos": [455, 480], "r": 45, "color": "f5e0e0"},
+  {"name": "Old city", "pos": [575, 500], "r": 55, "color": "f5ead0"},
+  {"name": "Koregaon Park", "pos": [705, 420], "r": 60, "color": "dff0e8"},
+  {"name": "Viman Nagar", "pos": [770, 285], "r": 58, "color": "e0eaf5"},
+  {"name": "Lohegaon", "pos": [820, 170], "r": 50, "color": "eeeeee"}
+ ],
+ "rivers": [
+  [[160, 160], [250, 200], [340, 230], [420, 330], [500, 420], [560, 430]],
+  [[140, 760], [250, 660], [380, 560], [470, 450], [560, 430]],
+  [[560, 430], [640, 400], [720, 370], [800, 380], [900, 360]]
+ ],
+ "roads": [
+  [[60, 330], [200, 300], [330, 360], [470, 420], [560, 460], [700, 440], [840, 330]],
+  [[240, 120], [260, 300], [300, 520], [330, 760]],
+  [[470, 420], [480, 560], [520, 760]],
+  [[700, 440], [770, 290], [830, 160]],
+  [[560, 460], [620, 430], [700, 440]]
+ ],
+ "places": [
+  {"id": "home", "name": "Your PG", "area": "Wakad", "kind": "home", "pos": [230, 250], "activities": ["sleep_in", "yoga_home", "cook", "call_home", "online_course", "side_project", "meditate", "rest"]},
+  {"id": "office", "name": "Office, IT park", "area": "Hinjewadi", "kind": "work", "pos": [105, 315], "activities": ["stay_late", "team_lunch", "office_party"]},
+  {"id": "park", "name": "Hill park", "area": "Baner", "kind": "park", "pos": [345, 300], "activities": ["run", "yoga_park", "evening_walk"]},
+  {"id": "gym", "name": "Gym", "area": "Baner", "kind": "gym", "pos": [300, 360], "activities": ["gym"]},
+  {"id": "ground", "name": "Cricket ground", "area": "Aundh", "kind": "sport", "pos": [415, 245], "activities": ["cricket", "badminton"]},
+  {"id": "fc_road", "name": "FC Road food street", "area": "Deccan", "kind": "food", "pos": [470, 455], "activities": ["street_food", "cafe_work"]},
+  {"id": "old_city", "name": "Old city temple and Shaniwar Wada", "area": "Old city", "kind": "temple", "pos": [575, 495], "activities": ["temple", "heritage_walk"]},
+  {"id": "kp", "name": "Restaurants", "area": "Koregaon Park", "kind": "food", "pos": [710, 425], "activities": ["dinner_out", "brunch"]},
+  {"id": "mall", "name": "Mall", "area": "Viman Nagar", "kind": "mall", "pos": [765, 300], "activities": ["movie", "shopping"]},
+  {"id": "station", "name": "Pune railway station", "area": "Station", "kind": "station", "pos": [600, 405], "activities": ["visit_parents"]},
+  {"id": "airport", "name": "Airport", "area": "Lohegaon", "kind": "airport", "pos": [820, 175], "activities": [], "locked": "Opens when you take an onsite or job abroad (life.remote)."}
+ ],
+ "prices": {
+  "street_food": 250, "cafe_work": 300, "dinner_out": 1400, "brunch": 900, "movie": 450, "shopping": 1500,
+  "gym": 120, "cricket": 100, "badminton": 150, "online_course": 400, "team_lunch": 300, "office_party": 0,
+  "cook": 150, "visit_parents": 1600, "temple": 50, "heritage_walk": 50, "yoga_park": 0
+ },
+ "travel": {
+  "walk": {"label": "Walk", "per_km": 0, "max_km": 1.5, "peace": 0, "health": 0},
+  "bike": {"label": "Bike", "per_km": 3, "max_km": 99, "peace": -0.15, "health": 0},
+  "bus": {"label": "Bus or metro", "per_km": 2, "flat": 20, "max_km": 99, "peace": -0.2, "health": 0},
+  "cab": {"label": "Cab", "per_km": 18, "flat": 50, "max_km": 99, "peace": 0, "health": 0}
+ },
+ "invites": [
+  {"who": "Rohan", "text": "FC Road tonight? Momos and cold coffee, we split.", "place": "fc_road", "activity": "street_food"},
+  {"who": "Meera (team)", "text": "Team dinner in Koregaon Park for Vikram's promotion. You coming?", "place": "kp", "activity": "dinner_out"},
+  {"who": "Rohan", "text": "Sunday cricket at Aundh, we're one player short!", "place": "ground", "activity": "cricket", "weekend": true},
+  {"who": "PG roommates", "text": "New movie at the mall, 9 pm show?", "place": "mall", "activity": "movie"}
+ ],
+ "work_moments": [
+  {"text": "Standup ran long again, but you fixed the login bug before lunch.", "career": 1},
+  {"text": "A quiet day of code reviews. Meera thanked you for the clear comments.", "career": 1, "network": 1},
+  {"text": "The test server was down all afternoon. You waited on the DevOps team.", "peace": -1},
+  {"text": "Client call at 4 pm. Your demo worked first time.", "career": 2},
+  {"text": "Lunch at your desk. Again.", "health": -1}
+ ],
+ "late_nights": [
+  {"text": "Vikram: \"Release tonight. Can you stay till it's out?\""},
+  {"text": "Production issue just came in. The onsite team needs a fix before their morning."}
+ ]
+}

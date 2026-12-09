@@ -1,4 +1,4 @@
-# COMMIT — Godot project (prototype v0.6, tested on Godot 4.7.2)
+# COMMIT — Godot project (prototype v0.7, tested on Godot 4.7.2)
 
 Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 merge conflict, 3 delayed consequences.
 
@@ -6,7 +6,18 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
-## New in v0.6
+## New in v0.7: daily life in Pune
+
+Title screen → **Live a week in Pune (daily life)**, then the counsellor or a quick-start character.
+
+- **City map:** a stylised map of Pune with its real neighbourhoods (Hinjewadi, Wakad, Baner, Aundh, Kothrud, Shivajinagar, Deccan, the old city, Koregaon Park, Viman Nagar, Lohegaon) and 11 places: your PG, the office, a park, a gym, a cricket ground, FC Road, the old city temple and Shaniwar Wada, restaurants, a mall, the railway station and the airport (locked until you go abroad).
+- **Daily life:** weekdays have a morning and an evening around work; weekends have three slots. Tap a place, pick how to get there (walk, bike, bus or metro, cab, each with a real ₹ cost) and what to do: yoga, a run, the gym, cricket, street food, dinner out, a movie, the temple, cooking, calling home, a course, a side project, visiting your parents.
+- **Life gets in the way:** friends message you with invites (say no too often and they stop asking); some evenings work asks you to stay late, or you can `life.push` your code and hand over.
+- **Week summary:** meter changes, money spent as a share of a week's pay, and habits. Do something healthy 3 times and you can `life.add` it, then `life.commit` your routine; keep it up for a streak bonus, or let autopilot play a week from your routine.
+- **First visit downloads the city:** a `life.fetch pune` screen the first time (remembered after that). City data: `data/cities/pune.json`; activities: `data/activities.json`.
+- Test: `godot --path game res://scenes/city.tscn -- --autorun` (plays two weeks); screenshots with `--autorun --shot=map|summary|fetch:/tmp/x.png`.
+
+## v0.6
 
 - **Real art:** Kenney CC0 characters (your look picks one of 4), tiles, items and enemies; a pixel city skyline by ansimuz with parallax. Credits: `assets/CREDITS.md`.
 - **Sound and juice:** effects for jump, pickups, hits, flags, decisions, clone and the level end; particle bursts, landing dust, screen shake, squash and stretch.
@@ -43,6 +54,7 @@ The title screen now starts **Play the adventure**: a side-scrolling level where
 | `scripts/game_state.gd` | Meters, flags, commits, push snapshots, stash, clones |
 | `scripts/event_manager.gd` | Loads events and picks the next one (delayed → stashed → regular) |
 | `scripts/main.gd` | All screens: title, profile, hub, decision, merge, recap, death/clone, ending, life.log drawer |
+| `scripts/city.gd` | Daily life: city map, places, travel, activities, invites, week summary, habits |
 | `scripts/level.gd` | Adventure mode: Level 1 world, player, pickups, bugs, people, flags, decisions, clone |
 | `scripts/character.gd` | Draws the cartoon characters and their moods (placeholder art) |
 | `scripts/scene_view.gd` | Draws the placeholder scenes (room, office, campus, parents' home, counsellor's office) |

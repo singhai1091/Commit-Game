@@ -1,10 +1,10 @@
-# COMMIT — Godot project (prototype v0.1)
+# COMMIT — Godot project (prototype v0.1, tested on Godot 4.7.2)
 
 Playable prototype: Campus + Early Career stages (age 21–28), 15 events + 3 delayed consequences.
 
 ## Run it
 
-1. Install **Godot 4.3** (standard version, not .NET) from godotengine.org.
+1. Install **Godot 4.7.2** (standard version, not .NET) from godotengine.org.
 2. Download this repo (GitHub → Code → Download ZIP) and unzip it.
 3. Open Godot → **Import** → select `game/project.godot` → **Import & Edit**.
 4. Press **F5** (or the ▶ Run button).

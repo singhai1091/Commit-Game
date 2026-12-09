@@ -152,6 +152,17 @@ func _environment() -> void:
 	e.ambient_light_energy = 0.45
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 0.82
+	# high-quality effects (used by the Forward+ renderer; ignored on the OpenGL fallback)
+	e.ssao_enabled = true
+	e.ssao_radius = 1.2
+	e.ssao_intensity = 1.6
+	e.glow_enabled = true
+	e.glow_intensity = 0.6
+	e.glow_bloom = 0.08
+	e.sdfgi_enabled = false
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.12
+	e.adjustment_contrast = 1.06
 	e.fog_enabled = true
 	e.fog_light_color = Color("c8dcef")
 	e.fog_density = 0.0012

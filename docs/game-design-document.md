@@ -1,6 +1,6 @@
 # COMMIT: An Engineer's Life — Game Design Document
 
-Dec 9, 2026 · Ankit Singhai · Draft v0.4
+Dec 9, 2026 · Ankit Singhai · Draft v0.5
 
 Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
@@ -254,6 +254,79 @@ The game helps a 21-year-old engineer understand the choices ahead before making
 
 - Salary ranges, interest rates, tax and NRI rules change every year; they live in a data file that is researched and updated before each release, never hard-coded.
 - Every money screen says the numbers are illustrative and the game is not financial advice.
+
+## Daily life
+
+Big decisions are only part of an engineer's life. Most of it is ordinary days: the commute, chai with the team, a cricket match on Sunday, yoga before work, a dinner that costs too much. In COMMIT the player lives these days between the big decisions. Each small choice moves the meters a little, and over months the small choices add up to the big ones.
+
+**How a day works**
+
+- A weekday has two free slots, **morning** (before work) and **evening** (after work). A weekend day has three: morning, afternoon and evening.
+- Work fills the middle of the weekday on its own. Deadlines, on-call weeks and late calls with onsite teams can take your evening slot, so team dependencies reach into your personal life.
+- To use a slot, the player walks or travels to a place on the city map and picks an activity there.
+- A week takes about two to three minutes to play. A player who doesn't want to plan every day can turn on **autopilot**, which repeats their saved routine until something new happens.
+
+**Activities (first set)**
+
+| Activity | Where | When | Cost | Effect |
+| --- | --- | --- | --- | --- |
+| Yoga or a morning run | Park, home | Morning | Free | Health up, Peace up |
+| Gym | Gym | Morning or evening | Monthly fee | Health up a lot |
+| Cricket, football or badminton with friends | Ground, court | Weekend | Small | Health up, Peace up, Network up |
+| Dinner out or street food with friends | Restaurants, food streets | Evening | Money down | Peace up, Network up |
+| Cook at home | Home | Evening | Groceries | Money saved, Health up |
+| Call home | Anywhere | Evening | Free | Family up |
+| Visit parents | Bus, train or flight home | Weekend | Travel cost | Family up a lot, tiring |
+| Online course or certification | Home, café | Any | Course fee | Career up, Peace down if overdone |
+| Team lunch or office party | Office, restaurant | Weekday, Friday evening | Small | Network up, Career up |
+| Movie or mall | Mall | Evening, weekend | Money down | Peace up |
+| Temple, prayer or meditation | Temple, home | Any | Free | Peace up |
+| Side project | Home, café | Any | Free | Career up, Health down if overdone |
+| Sleep in | Home | Morning | Free | Health up |
+| Time with partner (if engaged or married) | Anywhere | Evening, weekend | Varies | Family up, Peace up |
+
+**Rules**
+
+- Prices follow the city and the player's money: a dinner in Pune, Bengaluru, Singapore or London costs what it would really cost there, in that currency.
+- **Habits:** doing the same healthy activity three or more times a week builds a streak with a small bonus; skipping breaks it. `life.add` puts a habit into your routine (staged) and `life.commit` saves the week's routine, so the player practises the real git staging idea on something they already understand.
+- **Friends invite you:** people you meet (Rohan, colleagues, neighbours) ask you out. Saying no too often lowers Network and Peace; saying yes too often costs money and sleep.
+- **Variety wins:** repeating one fun activity gives less each time. The healthiest weeks mix body, people, family and rest.
+- **Daily life feeds the story:** months without exercise can trigger a health scare; regular team lunches can bring a job referral; skipping calls home makes Papa's messages sound sadder. Small choices become the reasons behind big events.
+- No tracking pressure: the game never shames the player. A bad week simply shows its cost and the next week starts fresh.
+
+## City maps
+
+Every city the player lives in is a map they can see and move around, so they always know where they are and where they're going.
+
+**What the map shows**
+
+- A friendly cartoon map seen from above, based on the real city's layout and its real neighbourhoods and landmarks, but simplified and hand-drawn. It is not a street map.
+- Places the player can go: home (PG, shared flat or own flat), the office or IT park, restaurants and food streets, parks, a gym, a mall, a temple, the railway station and the airport.
+- Markers for **you are here**, **home** and **work**, and the week's route drawn as a light trail.
+- The first city, **Pune**, uses real neighbourhood names: Hinjewadi (IT park), Baner and Wakad (flats and PGs), Kothrud, Shivajinagar, FC Road (food and college crowd), Koregaon Park (restaurants), Viman Nagar and the airport, and Shaniwar Wada as a landmark.
+
+**Travel**
+
+- Moving between places takes time and money. The player chooses bike, bus, metro, auto or cab, each with a different cost, time and stress.
+- Where you rent decides your commute: a cheap PG far from Hinjewadi saves money but eats evening slots and Peace. This makes "where should I live?" a real choice.
+- Each city brings its own life: Ganpati festival in Pune, traffic in Bengaluru, monsoon flooding, Singapore's hawker centres, winter in Germany.
+
+**Cities in version 1**
+
+- India: Pune, Bengaluru, Hyderabad and the player's home town (a tier-2 city such as Indore).
+- Abroad: Singapore, Dubai, Germany, London and the US Bay Area, unlocked through onsite or job decisions (`life.remote`).
+- Each city has its own data file: currency, rent, salaries, food and travel prices, weather, festivals and, for cities abroad, visa rules.
+
+**Downloading cities**
+
+- The game ships with the home town and Pune. Other cities are downloaded the first time the story takes you there, so the first install stays small (especially on phones). The loading screen shows `life.fetch bengaluru`, which is what `fetch` means in real git: download what the remote has.
+- Once downloaded, a city works offline. The PC (Steam) version can include all cities in the install.
+- A city pack holds the map art, places, prices and city events. New cities can be added after release without updating the game itself.
+
+**Map data**
+
+- The maps are drawn by an artist using real maps only as a reference for layout and names. If we ever show real street data, OpenStreetMap allows it but requires the credit "© OpenStreetMap contributors" and following its licence (ODbL).
+- Places on the map are general (a food street, a park); the game doesn't name or advertise real businesses.
 
 ## Player character, setting and cast
 
@@ -563,3 +636,6 @@ These assumptions were made for this draft; each can be changed before prototypi
 - [ ] Price: US$4.99 / ₹199 with a free demo — or fully free with optional donations?
 - [ ] Team: solo with Claude, or bring in an artist and a second writer?
 - [ ] Tone: hopeful and bittersweet (current) — or more humorous?
+- [ ] Daily life: two free slots on weekdays and three on weekends — or a real clock with hours?
+- [ ] City maps: stylised hand-drawn maps based on the real city (current plan) — or real street maps from OpenStreetMap?
+- [ ] Which cities come right after Pune: Bengaluru and Singapore?

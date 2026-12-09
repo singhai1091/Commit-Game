@@ -2,6 +2,22 @@
 
 Every major change gets a version tag on GitHub (Code → Tags, or the Releases page). To get an older version, open its tag or release and download the source ZIP, or the Windows build if the release has one.
 
+**Version tags and their commits** (also in `tag-versions.cmd`, which creates them on GitHub in one go):
+
+| Version | Commit |
+| --- | --- |
+| v2.0-preview | 20001c5 |
+| v1.0 | fa5549b |
+| v0.9 | 21a6775 |
+| v0.8 | 5d0cc7a |
+| v0.7 | d0ced6d |
+| v0.6 | 6ab5c8a |
+| v0.5 | 479277b |
+| v0.4 | c60bbd1 |
+| v0.3 | 7957614 |
+| v0.2 | 0e9fc6f |
+| v0.1 | 5f843a7 |
+
 How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).

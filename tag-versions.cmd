@@ -1,0 +1,17 @@
+@echo off
+REM Creates the version tags on GitHub. Run once from this folder (needs Git for Windows):
+REM   double-click this file, or run it in a terminal inside the Commit-Game folder.
+git fetch origin
+git tag -a v0.1 5f843a7 -m "v0.1: first playable prototype"
+git tag -a v0.2 0e9fc6f -m "v0.2: interactive look"
+git tag -a v0.3 7957614 -m "v0.3: cartoon characters"
+git tag -a v0.4 c60bbd1 -m "v0.4: adventure mode"
+git tag -a v0.5 479277b -m "v0.5: player customization"
+git tag -a v0.6 6ab5c8a -m "v0.6: real art, sound, career counsellor"
+git tag -a v0.7 d0ced6d -m "v0.7: daily life on a map of Pune"
+git tag -a v0.8 5d0cc7a -m "v0.8: career guide and 5-year planning call"
+git tag -a v0.9 21a6775 -m "v0.9: sounds and the first Windows build"
+git tag -a v1.0 fa5549b -m "v1.0: walkable top-down Pune neighbourhood"
+git tag -a v2.0-preview 20001c5 -m "v2.0-preview: 3D street corner"
+git push origin --tags
+pause

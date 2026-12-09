@@ -1,6 +1,6 @@
 # COMMIT: An Engineer's Life — Game Design Document
 
-Dec 9, 2026 · Ankit Singhai · Draft v0.3
+Dec 9, 2026 · Ankit Singhai · Draft v0.4
 
 Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
@@ -24,7 +24,7 @@ Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
 ## Game objectives
 
-Five objectives decide every design choice; a feature that serves none of them waits for a later version.
+Seven objectives decide every design choice; a feature that serves none of them waits for a later version.
 
 | # | Objective | How the game meets it |
 | --- | --- | --- |
@@ -33,6 +33,8 @@ Five objectives decide every design choice; a feature that serves none of them w
 | 3 | Easy: just pick a command | Every action is one tap on a command card; no typing, nothing to memorise |
 | 4 | Playable without knowing git | Each command shows a plain-English action first; an "In real git" card teaches the real concept, so BAs and product owners learn git as they play |
 | 5 | Clear screen flow | One home hub, every screen within two taps of it, a visible way back, no dead ends |
+| 6 | Help young engineers plan their life | A career guide at 21, 5-year goal calls, a Money app that shows how much to invest and where, and NRI accounts when you move abroad |
+| 7 | Simple and friendly to look at | Cartoon characters who react with their faces, one speech bubble at a time, 2–3 big choice cards |
 
 ## Design pillars and the real-people connection
 
@@ -218,6 +220,40 @@ The home hub is the centre of the game: every screen is at most two taps from it
 ![Screen flow: 10 screens, 1 hub](images/screen-flow.png)
 
 Notifications (a phone buzz, a blocked task) take the player straight to the screen that needs them; the year recap always returns to the hub.
+
+## Life planning and money
+
+The game helps a 21-year-old engineer understand the choices ahead before making them: which jobs their degree leads to, what pay to aim for, how to set 5-year goals, how much to invest and where, and what changes when they move abroad.
+
+**How it plays**
+
+1. **Age 21, career guide (`life.config`):** pick your degree and branch; see the job paths it opens, the skills each needs, and typical starting pay; choose a target package, which becomes your first milestone.
+2. **5-year planning call (`life.review`):** at 21, 26, 31 and every 5 years, a mentor call sets goals such as an emergency fund, a home down payment, children's education, parents' care or a return to India; the game shows the monthly investment each goal needs.
+3. **Money app on your phone:** each month salary splits into expenses, EMIs, investments and family support; big decisions (a car on EMI, sending a bonus home, an onsite offer) change it immediately.
+4. **Plan versus reality (`life.diff plan..now`):** each review shows where you are ahead or behind, and you adjust.
+5. **Abroad (NRI):** `life.remote add` opens NRE, NRO and FCNR accounts, `life.push india` sends money home, and `life.checkout india` plans a return, with what changes in tax and accounts.
+
+**Git mapping**
+
+| Real-life planning | Life command |
+| --- | --- |
+| Degree and branch decide job options | `life.config` |
+| Target package and 5-year goals | `life.milestone` (custom) |
+| The 5-year planning call | `life.review` (custom) |
+| Plan versus actual | `life.diff plan..now` |
+| Monthly investing (SIP, EPF, PPF, FD) | `life.add` |
+| Emergency fund | `life.stash` |
+| Trying an investment mix before committing | `life.branch` |
+| Combining finances with a partner | `life.merge` |
+| NRI accounts (NRE, NRO, FCNR) | `life.remote add` |
+| Sending money home | `life.push india` |
+| Moving back to India | `life.checkout india` |
+| Money history and compounding | `life.log --money` |
+
+**Rules for money content**
+
+- Salary ranges, interest rates, tax and NRI rules change every year; they live in a data file that is researched and updated before each release, never hard-coded.
+- Every money screen says the numbers are illustrative and the game is not financial advice.
 
 ## Player character, setting and cast
 
@@ -405,7 +441,7 @@ The look is warm, hand-illustrated 2D with a muted palette that shifts with the 
 
 **Art**
 
-- Style: flat 2D illustration, soft colours, expressive faces; think a picture-book for adults.
+- Style: friendly cartoon characters with round faces and clear moods (happy, worried, sad) on flat 2D scenes; in the prototype they are drawn in code as placeholders until an illustrator draws the final cast.
 - Assets needed for v1: about 12 character portraits (3 ages each for main characters), 15 backgrounds (hostel room, office desk, site, hospital, airport, home at night, parents' home), and UI icons.
 - Palette shifts: warm tones when Family and Peace are high, cold blue-grey when Health or Peace are low.
 - Sourcing options: commission an illustrator (Fiverr/ArtStation), use licensed asset packs, or AI-assisted concepts redrawn by an artist.

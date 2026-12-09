@@ -13,5 +13,6 @@ git tag -a v0.8 5d0cc7a -m "v0.8: career guide and 5-year planning call"
 git tag -a v0.9 21a6775 -m "v0.9: sounds and the first Windows build"
 git tag -a v1.0 fa5549b -m "v1.0: walkable top-down Pune neighbourhood"
 git tag -a v2.0-preview 20001c5 -m "v2.0-preview: 3D street corner"
+git tag -a v2.1-preview a8180b6 -m "v2.1-preview: colourful KayKit 3D city"
 git push origin --tags
 pause

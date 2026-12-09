@@ -1,6 +1,6 @@
 # COMMIT: An Engineer's Life — Game Design Document
 
-Dec 9, 2026 · Ankit Singhai · Draft v0.1
+Dec 9, 2026 · Ankit Singhai · Draft v0.2
 
 Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
@@ -43,6 +43,63 @@ The game connects to real people by being built from real engineers' stories and
 - **Story submission:** an in-game link lets players submit their own story for future updates, so the community grows the game.
 - **Family mode (later):** a spouse or child plays the same life from their side, seeing the engineer's choices from the other end.
 
+## Core mechanic: life commands
+
+The player's life is a repository, and every decision is made by choosing a git-style **life command** from a `life --help` menu; there is no terminal to type into, but every choice reads and feels like running a command.
+
+**How a decision screen looks**
+
+```text
+$ life --help                                      Age 29 · 2034
+
+[Recruiter] Onsite in Singapore, 6 months, double salary.
+Your wife is 7 months pregnant.
+
+usage: life <command>
+
+  life.branch   "Take the onsite"        preview what would happen
+  life.commit   "Stay for the baby"      decide
+  life.stash    "Decide next month"      postpone (adds to the regret pile)
+  life.pull     "Ask Meera for advice"   learn more before deciding
+  life.rebase                            fatal: life has no rebase
+
+Money ▓▓▓▓░  Career ▓▓▓▓▓  Family ▓▓▓░░  Health ▓▓▓▓░  Peace ▓▓▓░░
+```
+
+**Rules of the menu**
+
+- Each option shows the command, the choice in plain words, and a one-line description, the way `git --help` does.
+- Only the commands that fit the moment appear; `life.status` and `life.log` are always available.
+- The player clicks or taps an option (keyboard shortcuts on PC); the game then shows the command as "run", e.g. `$ life.commit -m "stay for the baby"`.
+- `life.rebase` always appears, greyed out, with the message *fatal: life has no rebase* — the game's way of saying you can only move forward.
+
+**Command set**
+
+| Command | What it does in the game |
+| --- | --- |
+| `life.status` | Shows the five meters, open decisions and stashed items |
+| `life.branch` | Previews an option: shows its likely effects before you decide |
+| `life.commit` | Makes the decision; the commit message is pre-filled and the player can edit it |
+| `life.push` | Makes a decision public and final (tells manager, partner, parents); unpushed commits can still be changed |
+| `life.stash` | Postpones a decision; stashed decisions return later, often as regrets |
+| `life.revert` | Undoes a past decision, with a cost (quitting a new job, moving back home) |
+| `life.merge` | Joins two lives or plans: marriage, a partner's career, parents moving in |
+| Merge conflict | Career and family collide; the player resolves each conflicting part by keeping one side |
+| `life.pull` | Learns from a mentor, a course or a friend before deciding |
+| `life.fork` | Starts your own company |
+| `life.log` | Your life history; it becomes the ending summary |
+| `life.clone` | Brings you back after your character dies (see below) |
+
+**`life.clone`: coming back to life**
+
+- If Health reaches 0 and the character dies, or a crisis ends the life early, the screen shows `fatal: process life terminated` and offers `life.clone`.
+- Cloning restores the player from their **last pushed commit**; anything committed but not pushed since then is lost, so pushing often matters.
+- Each life allows **3 clones**. Every clone leaves a mark: a scar line in `life.log` and in the ending summary (e.g. "Cloned twice: heart attack at 44, burnout at 51").
+- With no clones left, the life ends there and goes straight to the ending summary.
+- At age 60 a final `life.clone` passes your repository to your child: a New Game+ that starts with your values and your regrets.
+
+**First day at work = tutorial:** in the first job, a senior engineer walks the player through `life.status`, `life.branch`, `life.commit` and `life.push` on small decisions, so the commands are learned inside the story.
+
 ## Player character, setting and cast
 
 The player is an Indian engineer whose career starts in India and may move abroad; the player chooses the name, gender and engineering branch at the start.
@@ -74,7 +131,7 @@ The player is an Indian engineer whose career starts in India and may move abroa
 
 ## Core gameplay loop
 
-Each turn is one year: an event card appears, the player picks an option, meters change, and the year advances until the character reaches 60.
+Each turn is one year: an event card appears, the player picks a life command from the `life --help` menu, meters change, and the year advances until the character reaches 60 (or dies and uses `life.clone`).
 
 ![Core loop: one turn = one year of life](images/core-loop.png)
 

@@ -1,57 +1,60 @@
 extends Node2D
 ## Adventure mode, Level 1: "Campus to first job" (age 21-22).
-## Run and jump with your cartoon character; meet people to make life decisions;
-## checkpoint flags are life.push; falling or losing all health means life.clone.
+## Kenney CC0 art and sounds; decisions happen in speech bubbles in the world.
+## Checkpoint flags are life.push; falling or losing all health means life.clone.
 ## Testing: `res://scenes/level.tscn -- --autorun` and `--shot=<x|dialog|death|goal>:<path.png>`
 
 const GROUND_Y := 600.0
 const LEVEL_END := 6400.0
-const SEGMENTS := [[0, 1400], [1560, 2700], [2860, 4250], [4410, 6400]]
-const PLATFORMS := [[620, 480, 160], [1020, 450, 150], [1470, 480, 110], [2250, 470, 180], [2770, 480, 110], [3420, 460, 170], [4320, 480, 110], [4950, 470, 180]]
+const CITY_START := 2150.0
+const PARK_START := 4350.0
+const SEGMENTS := [[0, 1408], [1536, 2688], [2880, 4224], [4416, 6400]]
+const PLATFORMS := [[576, 472, 3], [1024, 448, 3], [1408, 480, 2], [2240, 464, 3], [2752, 480, 2], [3392, 456, 3], [4288, 480, 2], [4928, 464, 3]]
 const METERS := {"money": "Money", "career": "Career", "family": "Family", "health": "Health", "peace": "Peace"}
 const METER_COLORS := {"money": "e3b341", "career": "58a6ff", "family": "f778ba", "health": "3fb950", "peace": "a371f7"}
-const PICKUPS := {"coin": ["money", 1], "book": ["career", 2], "heart": ["health", 4], "house": ["family", 2], "lotus": ["peace", 2]}
+const PICKUPS := {"coin": ["money", 1, "coinGold"], "book": ["career", 2, "gemBlue"], "heart": ["health", 4, "gemGreen"], "house": ["family", 2, "gemRed"], "lotus": ["peace", 2, "star"]}
 const SECONDARY := ["life.pull", "life.fetch", "life.stash"]
 const ACTIONS := {
-	"life.commit": "DECIDE", "life.stash": "Put it off", "life.pull": "Ask for advice", "life.fetch": "Find out more",
+	"life.commit": "DECIDE", "life.stash": "PUT OFF", "life.pull": "ASK", "life.fetch": "FIND OUT",
 	"life.remote": "STAY CONNECTED", "life.hotfix": "FIX IT NOW", "life.sleep": "REST", "life.call": "CALL", "life.add": "TAKE IT ON",
 }
-const PLAYER_LOOKS := [
-	{"skin": "c68b5e", "hair": "short", "hair_color": "2b2220", "top": "3b6ea5"},
-	{"skin": "d9a274", "hair": "long", "hair_color": "1f1a18", "top": "c2477a"},
-	{"skin": "8d5a3b", "hair": "curly", "hair_color": "1a1412", "top": "2f8f6a", "glasses": true},
-	{"skin": "e0b48a", "hair": "bun", "hair_color": "3a2a20", "top": "e3a13b"},
+const LOOK_SETS := [["male_person", "malePerson"], ["female_person", "femalePerson"], ["male_adventurer", "maleAdventurer"], ["female_adventurer", "femaleAdventurer"]]
+# x, event id, sprite set index (-1 = bank machine), display name, tint
+const NPCS := [
+	[760, "campus_001_first_offer", 2, "Placement officer", "c8c8c8"],
+	[1900, "campus_002_govt_job", 0, "Papa", "b0a8a0"],
+	[3050, "campus_005_rohan_startup", 2, "Rohan", "ffffff"],
+	[3900, "campus_003_edu_loan", -1, "Bank", "ffffff"],
+	[5050, "campus_004_first_day", 1, "Meera, your manager", "ffffff"],
+	[5650, "campus_007_far_city", 3, "HR", "e8e0ff"],
 ]
-const CAST := {
-	"officer": {"skin": "a86e45", "hair": "short", "hair_color": "6a6a6a", "top": "6b4e3a", "glasses": true, "age": "elder"},
-	"papa": {"skin": "b97a52", "hair": "bald", "hair_color": "9a9a9a", "top": "8a6a4f", "beard": true, "glasses": true, "age": "elder"},
-	"rohan": {"skin": "b07548", "hair": "curly", "hair_color": "1a1412", "top": "e3613b"},
-	"meera": {"skin": "c98b5b", "hair": "long", "hair_color": "2b2220", "top": "3b6ea5", "badge": true},
-	"hr": {"skin": "e0b48a", "hair": "bun", "hair_color": "4a2f22", "top": "7a5bd0", "badge": true, "glasses": true},
-}
-# x position, event id, cast key ("" = a cash machine)
-const NPCS := [[760, "campus_001_first_offer", "officer"], [1900, "campus_002_govt_job", "papa"], [3050, "campus_005_rohan_startup", "rohan"], [3900, "campus_003_edu_loan", ""], [5050, "campus_004_first_day", "meera"], [5650, "campus_007_far_city", "hr"]]
-const FLAGS := [[1330, false], [3500, true], [5350, false]]
+const FLAGS := [[1300, false], [3500, true], [5350, false]]
 const BUGS := [[1100, 1300], [2300, 2600], [3250, 3450], [4600, 4850], [5800, 6000]]
 
-var char_script: Script
 var ui: CanvasLayer
 var ui_root: Control
-var dialog: Control
+var overlay: Control
 var hud_label: Label
 var meter_labels := {}
 var meter_bars := {}
 var push_button: Button
 var toast: Label
 var player: Player
+var cam: Camera2D
 var npcs: Array = []
 var bugs: Array = []
 var near_npc: Npc = null
 var current_npc: Npc = null
 var dialog_open := false
+var dialog_nodes: Array = []
+var choice_list: Array = []
+var hint_label: Label
 var dead_state := false
 var goal_done := false
 var last_flag_pos := Vector2(140, GROUND_Y - 50)
+var city_layers: Array = []
+var sfx := {}
+var shake := 0.0
 var ui_font: SystemFont
 var bold_font: SystemFont
 var mono_font: SystemFont
@@ -64,15 +67,21 @@ var shot_path := ""
 
 class Player extends CharacterBody2D:
 	var level
-	var visual: Control
+	var sprite: AnimatedSprite2D
 	var facing := 1
 	var invuln := 0.0
 	var frozen := false
 	var t := 0.0
+	var was_on_floor := true
+	const BASE := Vector2(0.78, 0.78)
 
 	func _physics_process(delta: float) -> void:
 		if frozen:
-			velocity = Vector2.ZERO
+			velocity.x = 0.0
+			if not is_on_floor():
+				velocity.y += 1800.0 * delta
+				move_and_slide()
+			sprite.play("idle")
 			return
 		invuln = maxf(0.0, invuln - delta)
 		var dir := 0.0
@@ -92,15 +101,30 @@ class Player extends CharacterBody2D:
 			velocity.y += 1800.0 * delta
 		elif jump:
 			velocity.y = -760.0
+			level.play_sfx("jump")
+			_squash(Vector2(0.62, 0.95))
 		move_and_slide()
 		position.x = clampf(position.x, 20.0, 6380.0)
+		if is_on_floor() and not was_on_floor:
+			_squash(Vector2(0.95, 0.62))
+			level.dust(position + Vector2(0, 40))
+		was_on_floor = is_on_floor()
 		if dir != 0.0:
 			facing = 1 if dir > 0.0 else -1
-		visual.scale.x = facing
+		sprite.flip_h = facing < 0
 		t += delta
-		var bob := sin(t * 14.0) * 3.0 if (dir != 0.0 and is_on_floor()) else 0.0
-		visual.position.y = -78.0 + bob
-		visual.modulate.a = 0.4 if (invuln > 0.0 and int(t * 10.0) % 2 == 0) else 1.0
+		if not is_on_floor():
+			sprite.play("jump" if velocity.y < 0.0 else "fall")
+		elif dir != 0.0:
+			sprite.play("walk")
+		else:
+			sprite.play("idle")
+		sprite.modulate.a = 0.35 if (invuln > 0.0 and int(t * 12.0) % 2 == 0) else 1.0
+
+	func _squash(to: Vector2) -> void:
+		sprite.scale = to
+		var tw := create_tween()
+		tw.tween_property(sprite, "scale", BASE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 class Pickup extends Area2D:
@@ -112,7 +136,7 @@ class Pickup extends Area2D:
 	func _ready() -> void:
 		var cs := CollisionShape2D.new()
 		var c := CircleShape2D.new()
-		c.radius = 18.0
+		c.radius = 22.0
 		cs.shape = c
 		add_child(cs)
 		base_y = position.y
@@ -121,36 +145,12 @@ class Pickup extends Area2D:
 
 	func _process(delta: float) -> void:
 		t += delta
-		position.y = base_y + sin(t * 3.0) * 4.0
+		position.y = base_y + sin(t * 3.0) * 5.0
+		rotation = sin(t * 2.0) * 0.08
 
 	func _on_body(b: Node) -> void:
 		if b == level.player:
 			level.on_pickup(self)
-
-	func _draw() -> void:
-		match kind:
-			"coin":
-				draw_circle(Vector2.ZERO, 14, Color("e3b341"))
-				draw_circle(Vector2.ZERO, 9, Color("f5d77a"))
-				draw_rect(Rect2(-2, -6, 4, 12), Color("b8861b"))
-			"book":
-				draw_rect(Rect2(-14, -11, 28, 22), Color("58a6ff"))
-				draw_rect(Rect2(-14, -11, 5, 22), Color("1f4f7a"))
-				draw_line(Vector2(-5, -4), Vector2(10, -4), Color.WHITE, 2.0)
-				draw_line(Vector2(-5, 2), Vector2(10, 2), Color.WHITE, 2.0)
-			"heart":
-				draw_circle(Vector2(-6, -4), 8, Color("3fb950"))
-				draw_circle(Vector2(6, -4), 8, Color("3fb950"))
-				draw_colored_polygon(PackedVector2Array([Vector2(-14, -1), Vector2(14, -1), Vector2(0, 14)]), Color("3fb950"))
-			"house":
-				draw_colored_polygon(PackedVector2Array([Vector2(-16, 0), Vector2(0, -14), Vector2(16, 0)]), Color("f778ba"))
-				draw_rect(Rect2(-11, 0, 22, 14), Color("f778ba"))
-				draw_rect(Rect2(-3, 5, 6, 9), Color("7a2a50"))
-			"lotus":
-				draw_circle(Vector2(-8, 0), 7, Color("a371f7"))
-				draw_circle(Vector2(8, 0), 7, Color("a371f7"))
-				draw_circle(Vector2(0, -6), 8, Color("c9a8ff"))
-				draw_rect(Rect2(-12, 5, 24, 5), Color("3fb950"))
 
 
 class Bug extends Area2D:
@@ -160,11 +160,12 @@ class Bug extends Area2D:
 	var dir := 1.0
 	var t := 0.0
 	var dead := false
+	var sprite: Sprite2D
 
 	func _ready() -> void:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(42, 28)
+		r.size = Vector2(46, 30)
 		cs.shape = r
 		add_child(cs)
 		body_entered.connect(_on_body)
@@ -178,82 +179,53 @@ class Bug extends Area2D:
 			dir = -1.0
 		elif position.x < x0:
 			dir = 1.0
-		queue_redraw()
+		sprite.flip_h = dir > 0.0
+		sprite.position.y = -6.0 + absf(sin(t * 10.0)) * -3.0
 
 	func _on_body(b: Node) -> void:
 		if not dead and b == level.player:
 			level.on_bug(self)
 
-	func _draw() -> void:
-		var c := Color("d73a49")
-		var leg := sin(t * 18.0) * 4.0
-		for i in 3:
-			var lx := -12.0 + i * 12.0
-			draw_line(Vector2(lx, 4), Vector2(lx - 6, 14 + leg * (1 if i % 2 == 0 else -1)), Color("5a1a22"), 3.0)
-			draw_line(Vector2(lx, 4), Vector2(lx + 6, 14 - leg * (1 if i % 2 == 0 else -1)), Color("5a1a22"), 3.0)
-		draw_circle(Vector2(-6, 0), 14, c)
-		draw_circle(Vector2(8, 0), 12, c)
-		draw_line(Vector2(1, -13), Vector2(1, 12), Color("7a1f2b"), 2.0)
-		var ex := 10.0 * dir
-		draw_circle(Vector2(ex, -4), 5, Color.WHITE)
-		draw_circle(Vector2(ex + 1.5 * dir, -4), 2.5, Color("1b2233"))
-		draw_line(Vector2(ex, -12), Vector2(ex + 6 * dir, -22), Color("5a1a22"), 2.0)
-
 
 class Npc extends Area2D:
 	var level
 	var event_id := ""
-	var look := {}
+	var display_name := ""
 	var done := false
-	var visual: Control
+	var sprite: Node2D
+	var mark: Label
+	var teaser: Control
 
 	func _ready() -> void:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(150, 140)
+		r.size = Vector2(170, 140)
 		cs.shape = r
 		cs.position = Vector2(0, -70)
 		add_child(cs)
-		body_entered.connect(func(b): if b == level.player: level.near_npc = self)
-		body_exited.connect(func(b): if b == level.player and level.near_npc == self: level.near_npc = null)
+		body_entered.connect(func(b): if b == level.player: level.set_near(self))
+		body_exited.connect(func(b): if b == level.player and level.near_npc == self: level.set_near(null))
 
 	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		if look.is_empty():
-			draw_rect(Rect2(-36, -120, 72, 120), Color("2b3653"))
-			draw_rect(Rect2(-26, -108, 52, 34), Color("79c0ff"))
-			draw_rect(Rect2(-20, -60, 40, 8), Color("0d1117"))
-			draw_string(ThemeDB.fallback_font, Vector2(-18, -82), "BANK", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("0d1117"))
-		if not done:
-			var y := -170.0 + sin(Time.get_ticks_msec() / 250.0) * 4.0
-			draw_circle(Vector2(0, y), 18, Color("f2a65a"))
-			draw_string(ThemeDB.fallback_font, Vector2(-5, y + 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
-			if level.near_npc == self and not level.dialog_open:
-				draw_string(ThemeDB.fallback_font, Vector2(-46, y - 28), "Press E to talk", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+		if mark:
+			mark.visible = not done
+			mark.position.y = -200.0 + sin(Time.get_ticks_msec() / 220.0) * 5.0
 
 
 class Flag extends Area2D:
 	var level
 	var reached := false
 	var birthday := false
+	var sprite: AnimatedSprite2D
 
 	func _ready() -> void:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(50, 220)
+		r.size = Vector2(60, 220)
 		cs.shape = r
 		cs.position = Vector2(0, -110)
 		add_child(cs)
 		body_entered.connect(func(b): if b == level.player: level.on_flag(self))
-
-	func _draw() -> void:
-		draw_rect(Rect2(-3, -190, 6, 190), Color("c9d1d9"))
-		draw_circle(Vector2(0, -192), 6, Color("e3b341"))
-		var c := Color("3fb950") if reached else Color("f2a65a")
-		draw_colored_polygon(PackedVector2Array([Vector2(3, -186), Vector2(60, -166), Vector2(3, -146)]), c)
-		draw_string(ThemeDB.fallback_font, Vector2(-34, 20), "life.push", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
 class Goal extends Area2D:
@@ -262,20 +234,19 @@ class Goal extends Area2D:
 	func _ready() -> void:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(80, 160)
+		r.size = Vector2(90, 160)
 		cs.shape = r
 		cs.position = Vector2(0, -80)
 		add_child(cs)
 		body_entered.connect(func(b): if b == level.player: level.on_goal())
 
 	func _draw() -> void:
-		draw_rect(Rect2(-160, -380, 320, 380), Color("8fb3d9"))
+		draw_rect(Rect2(-180, -400, 360, 400), Color("8fb3d9"))
 		for row in 5:
 			for col in 4:
-				draw_rect(Rect2(-140 + col * 72, -360 + row * 60, 52, 38), Color("dfe9f5"))
-		draw_rect(Rect2(-40, -130, 80, 130), Color("1b2233"))
-		draw_rect(Rect2(-160, -410, 320, 34), Color("3b6ea5"))
-		draw_string(ThemeDB.fallback_font, Vector2(-110, -386), "TECH PARK · YOUR FIRST JOB", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+				draw_rect(Rect2(-158 + col * 82, -378 + row * 62, 58, 40), Color("dfe9f5"))
+		draw_rect(Rect2(-180, -432, 360, 36), Color("3b6ea5"))
+		draw_string(ThemeDB.fallback_font, Vector2(-122, -407), "TECH PARK · YOUR FIRST JOB", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 
 # ================================================================ setup
@@ -289,136 +260,323 @@ func _ready() -> void:
 			var p := a.trim_prefix("--shot=").split(":", true, 1)
 			shot = p[0]
 			shot_path = p[1]
-	char_script = load("res://scripts/character.gd")
 	if GameState.player_name == "":
 		GameState.new_life("You", "Computer Science / IT")
+	_load_sfx()
 	_build_world()
 	_build_ui()
 	_spawn_player()
 	_refresh_hud()
-	_toast("← → to move · Space to jump · E to talk · touch flags to life.push", "79c0ff", 5.0)
+	_toast("← → move · Space jump · E talk · 1 2 3 choose · flags = life.push", "79c0ff", 5.0)
 	if shot != "":
 		_take_shot.call_deferred()
 
 
+func _tex(path: String) -> Texture2D:
+	return load("res://assets/" + path) as Texture2D
+
+
+func _frames(set_index: int) -> SpriteFrames:
+	var dir: String = LOOK_SETS[set_index][0]
+	var pre: String = LOOK_SETS[set_index][1]
+	var sf := SpriteFrames.new()
+	sf.remove_animation("default")
+	for anim in ["idle", "jump", "fall"]:
+		sf.add_animation(anim)
+		sf.add_frame(anim, _tex("characters/%s/%s_%s.png" % [dir, pre, anim]))
+	sf.add_animation("walk")
+	sf.set_animation_speed("walk", 14.0)
+	for i in 8:
+		sf.add_frame("walk", _tex("characters/%s/%s_walk%d.png" % [dir, pre, i]))
+	return sf
+
+
+func _load_sfx() -> void:
+	var names := {"jump": "jump1", "coin": "coin1", "gem": "coin2", "squish": "hit2", "hurt": "hurt1", "push": "secret2", "death": "gameover2", "clone": "phaseJump1", "decide": "upgrade1", "stash": "error3", "win": "upgrade2"}
+	for k in names:
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://assets/sounds/%s.wav" % names[k])
+		p.volume_db = -6.0
+		add_child(p)
+		sfx[k] = p
+
+
+func play_sfx(name: String) -> void:
+	if sfx.has(name):
+		sfx[name].play()
+
+
+func _sprite(tex_path: String, pos: Vector2, scl: float, parent: Node = null) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = _tex(tex_path)
+	s.position = pos
+	s.scale = Vector2(scl, scl)
+	(parent if parent else self).add_child(s)
+	return s
+
+
+func _tiled(parent: Node, tex_path: String, pos: Vector2, width: float, height: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = _tex(tex_path)
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.position = pos
+	r.scale = Vector2(0.5, 0.5)
+	r.size = Vector2(width * 2.0, height * 2.0)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
 func _build_world() -> void:
 	var bg := Node2D.new()
-	bg.z_index = -10
+	bg.z_index = -20
 	add_child(bg)
-	var zones := [[0, 2150, "9cc3e6", "campus"], [2150, 4350, "e7a978", "city"], [4350, 6500, "c9d6e6", "park"]]
-	for z in zones:
-		_rect(bg, Rect2(z[0], -200, z[1] - z[0], GROUND_Y + 200), z[2])
-	# campus: college building and trees
-	_rect(bg, Rect2(180, 300, 620, 300), "d9c9a8")
-	_rect(bg, Rect2(180, 280, 620, 24), "b49a73")
+	# campus sky with a soft gradient and clouds
+	var grad := Gradient.new()
+	grad.set_color(0, Color("7fb7e8"))
+	grad.set_color(1, Color("d8ecfa"))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	var sky := TextureRect.new()
+	sky.texture = gt
+	sky.position = Vector2(0, -200)
+	sky.size = Vector2(CITY_START, GROUND_Y + 200)
+	bg.add_child(sky)
+	for c in [[260, 90], [700, 140], [1180, 70], [1650, 120], [2000, 80]]:
+		for k in 3:
+			_circle(bg, Vector2(c[0] + k * 38, c[1] + (k % 2) * -14), 30, Color(1, 1, 1, 0.85))
+	# college building
+	_rect(bg, Rect2(180, 290, 640, 310), "e4d5b7")
+	_rect(bg, Rect2(160, 262, 680, 32), "b5894f")
 	for i in 6:
-		_rect(bg, Rect2(210 + i * 96, 340, 52, 70), "7c95b3")
-		_rect(bg, Rect2(210 + i * 96, 450, 52, 70), "7c95b3")
-	for tx in [1000, 1250, 1750]:
-		var tree := _circle_node(bg, Vector2(tx, 470), 70, "4f7d3f")
-		_rect(bg, Rect2(tx - 10, 500, 20, 100), "6b4e3a")
-		tree.z_index = 0
-	# city: evening silhouettes with lit windows
-	var heights := [260, 340, 200, 380, 300, 240, 360, 280, 320, 220, 300]
-	for i in heights.size():
-		var bx := 2200 + i * 195
-		_rect(bg, Rect2(bx, GROUND_Y - heights[i], 160, heights[i]), "3a3f5c")
-		for wy in range(int(GROUND_Y - heights[i]) + 20, int(GROUND_Y) - 40, 50):
-			for wx in [bx + 20, bx + 70, bx + 120]:
-				if (wx + wy) % 3 != 0:
-					_rect(bg, Rect2(wx, wy, 18, 22), "f2c46d")
-	# tech park: glass towers
-	for i in 5:
-		var gx := 4450 + i * 260
-		var gh := 300 + (i % 3) * 70
-		_rect(bg, Rect2(gx, GROUND_Y - gh, 200, gh), "a9c4e2")
-		for wy in range(int(GROUND_Y - gh) + 16, int(GROUND_Y) - 20, 36):
-			_rect(bg, Rect2(gx + 12, wy, 176, 18), "cfe0f2")
-	# zone signs
-	for s in [[60, "CAMPUS · age 21"], [2180, "PUNE · first salary city"], [4380, "TECH PARK"]]:
+		_rect(bg, Rect2(212 + i * 100, 330, 54, 72), "6f8fb3")
+		_rect(bg, Rect2(212 + i * 100, 450, 54, 72), "6f8fb3")
+	_rect(bg, Rect2(450, 500, 100, 100), "7a5236")
+	var title := Label.new()
+	title.text = "ENGINEERING COLLEGE"
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.position = Vector2(400, 266)
+	bg.add_child(title)
+	for tx in [980, 1240, 1760]:
+		_rect(bg, Rect2(tx - 10, 480, 20, 120), "6b4e3a")
+		_circle(bg, Vector2(tx, 450), 64, Color("4f8a3f"))
+		_circle(bg, Vector2(tx - 36, 480), 44, Color("5c9a48"))
+		_circle(bg, Vector2(tx + 36, 480), 44, Color("5c9a48"))
+
+	# city and tech park: layered pixel skyline with parallax
+	var dusk := ColorRect.new()
+	dusk.color = Color("2b1d3d")
+	dusk.position = Vector2(CITY_START, -200)
+	dusk.size = Vector2(LEVEL_END - CITY_START + 200, GROUND_Y + 200)
+	bg.add_child(dusk)
+	var layers := [["bg/far-buildings.png", 0.75, 256.0], ["bg/back-buildings.png", 0.5, 256.0], ["bg/foreground.png", 0.25, 352.0]]
+	for L in layers:
+		var holder := Node2D.new()
+		holder.z_index = -18 + layers.find(L)
+		add_child(holder)
+		var scl := 3.4
+		var w: float = L[2] * scl
+		var x := CITY_START
+		while x < LEVEL_END + 2400.0:
+			var s := Sprite2D.new()
+			s.texture = _tex(L[0])
+			s.centered = false
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			s.scale = Vector2(scl, scl)
+			s.position = Vector2(x, GROUND_Y - 192.0 * scl + 30.0)
+			holder.add_child(s)
+			x += w
+		# fade the left edge of each layer into the dusk colour (moves with the layer)
+		var fg := Gradient.new()
+		fg.set_color(0, Color(0.17, 0.11, 0.24, 1.0))
+		fg.set_color(1, Color(0.17, 0.11, 0.24, 0.0))
+		var ft := GradientTexture2D.new()
+		ft.gradient = fg
+		ft.width = 256
+		ft.height = 4
+		var fade := TextureRect.new()
+		fade.texture = ft
+		fade.stretch_mode = TextureRect.STRETCH_SCALE
+		fade.position = Vector2(CITY_START - 2.0, -200)
+		fade.size = Vector2(320, GROUND_Y + 200)
+		holder.add_child(fade)
+		city_layers.append([holder, L[1]])
+	# soft blend from campus sky into the city, so there is no hard seam
+	var seam_g := Gradient.new()
+	seam_g.set_color(0, Color(0.17, 0.11, 0.24, 0.0))
+	seam_g.set_color(1, Color(0.17, 0.11, 0.24, 1.0))
+	var seam_t := GradientTexture2D.new()
+	seam_t.gradient = seam_g
+	seam_t.width = 256
+	seam_t.height = 4
+	var seam_in := TextureRect.new()
+	seam_in.texture = seam_t
+	seam_in.stretch_mode = TextureRect.STRETCH_SCALE
+	seam_in.position = Vector2(CITY_START - 420.0, -200)
+	seam_in.size = Vector2(420, GROUND_Y + 200)
+	bg.add_child(seam_in)
+	var park_tint := ColorRect.new()
+	park_tint.color = Color(0.75, 0.85, 1.0, 0.35)
+	park_tint.position = Vector2(PARK_START, -200)
+	park_tint.size = Vector2(LEVEL_END - PARK_START + 200, GROUND_Y + 200)
+	park_tint.z_index = -14
+	add_child(park_tint)
+
+	for s in [[60, "CAMPUS · age 21"], [CITY_START + 40, "PUNE · first salary city"], [PARK_START + 40, "TECH PARK"]]:
 		var l := Label.new()
 		l.text = s[1]
-		l.add_theme_font_size_override("font_size", 22)
-		l.add_theme_color_override("font_color", Color("1b2233"))
-		l.position = Vector2(s[0], 120)
-		bg.add_child(l)
+		l.add_theme_font_size_override("font_size", 24)
+		l.add_theme_color_override("font_color", Color.WHITE)
+		l.add_theme_color_override("font_outline_color", Color("1b2233"))
+		l.add_theme_constant_override("outline_size", 6)
+		l.position = Vector2(s[0], 150)
+		l.z_index = -5
+		add_child(l)
 
+	# ground made of tiles
 	for seg in SEGMENTS:
 		var w: float = seg[1] - seg[0]
 		var body := StaticBody2D.new()
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(w, 220)
+		r.size = Vector2(w, 260)
 		cs.shape = r
-		cs.position = Vector2(seg[0] + w / 2.0, GROUND_Y + 110)
+		cs.position = Vector2(seg[0] + w / 2.0, GROUND_Y + 130)
 		body.add_child(cs)
 		add_child(body)
-		var city: bool = seg[0] >= 2150 and seg[0] < 4350
-		_rect(self, Rect2(seg[0], GROUND_Y, w, 220), "5a5f6e" if city else "6b4e3a")
-		_rect(self, Rect2(seg[0], GROUND_Y, w, 16), "8a8f98" if city else "6a9f58")
+		var city: bool = seg[0] >= CITY_START - 100
+		var kind := "stone" if city else "grass"
+		_tiled(self, "tiles/%sCenter.png" % kind, Vector2(seg[0], GROUND_Y + 64), w, 256)
+		_tiled(self, "tiles/%sMid.png" % kind, Vector2(seg[0], GROUND_Y), w, 64)
+		if seg[0] > 0:
+			_sprite("tiles/%sLeft.png" % kind, Vector2(seg[0] + 32, GROUND_Y + 32), 0.5)
+		if seg[1] < LEVEL_END:
+			_sprite("tiles/%sRight.png" % kind, Vector2(seg[1] - 32, GROUND_Y + 32), 0.5)
 	for p in PLATFORMS:
+		var n: int = p[2]
+		var w := n * 64.0
 		var body := StaticBody2D.new()
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(p[2], 20)
+		r.size = Vector2(w, 20)
 		cs.shape = r
 		cs.one_way_collision = true
-		cs.position = Vector2(p[0] + p[2] / 2.0, p[1] + 10)
+		cs.position = Vector2(p[0] + w / 2.0, p[1] + 10)
 		body.add_child(cs)
 		add_child(body)
-		_rect(self, Rect2(p[0], p[1], p[2], 20), "b48a5a")
-		_rect(self, Rect2(p[0], p[1], p[2], 6), "d9b27c")
+		var kind := "stone" if p[0] >= CITY_START else "grass"
+		for i in n:
+			var part := "mid"
+			if i == 0:
+				part = "left"
+			elif i == n - 1:
+				part = "right"
+			_sprite("tiles/%sHalf_%s.png" % [kind, part], Vector2(p[0] + 32 + i * 64, p[1] + 32), 0.5)
+	for d in [[120, "bush"], [430, "grass_sprout"], [1180, "bush"], [1600, "plantPurple"], [2050, "bush"], [2400, "boxCrate"], [3700, "boxCrate"], [4500, "bush"], [5500, "plantPurple"], [6050, "bush"]]:
+		var s := _sprite("tiles/%s.png" % d[1], Vector2(d[0], GROUND_Y - 32), 0.5)
+		s.z_index = -2
 
-	# pickups: clusters along the way
 	var plan := [
-		["coin", 300, 540], ["coin", 340, 540], ["coin", 380, 540], ["book", 690, 430], ["coin", 1060, 400], ["coin", 1100, 400],
-		["heart", 1520, 430], ["house", 1760, 540], ["house", 1820, 540], ["coin", 2050, 540], ["lotus", 2330, 420], ["coin", 2600, 540],
-		["coin", 2640, 540], ["book", 2810, 430], ["heart", 3200, 540], ["coin", 3480, 410], ["coin", 3520, 410], ["coin", 3560, 410],
-		["lotus", 3750, 540], ["house", 4150, 540], ["book", 4360, 430], ["coin", 4700, 540], ["coin", 4740, 540], ["book", 5020, 420],
-		["book", 5080, 420], ["heart", 5450, 540], ["lotus", 5900, 540], ["coin", 6050, 540], ["coin", 6090, 540],
+		["coin", 300, 540], ["coin", 345, 540], ["coin", 390, 540], ["book", 670, 420], ["coin", 1060, 395], ["coin", 1105, 395],
+		["heart", 1470, 430], ["house", 1760, 540], ["house", 1820, 540], ["coin", 2050, 540], ["lotus", 2330, 410], ["coin", 2600, 540],
+		["coin", 2645, 540], ["book", 2810, 430], ["heart", 3200, 540], ["coin", 3450, 400], ["coin", 3495, 400], ["coin", 3540, 400],
+		["lotus", 3750, 540], ["house", 4150, 540], ["book", 4350, 430], ["coin", 4700, 540], ["coin", 4745, 540], ["book", 5000, 410],
+		["book", 5060, 410], ["heart", 5450, 540], ["lotus", 5900, 540], ["coin", 6050, 540], ["coin", 6095, 540],
 	]
 	for item in plan:
 		var pk := Pickup.new()
 		pk.level = self
 		pk.kind = item[0]
 		pk.position = Vector2(item[1], item[2])
+		var s := _sprite("items/%s.png" % PICKUPS[item[0]][2], Vector2.ZERO, 0.38, pk)
+		if item[0] == "lotus":
+			s.modulate = Color("c9a8ff")
 		add_child(pk)
 	for b in BUGS:
 		var bug := Bug.new()
 		bug.level = self
 		bug.x0 = b[0]
 		bug.x1 = b[1]
-		bug.position = Vector2(b[0], GROUND_Y - 16)
+		bug.position = Vector2(b[0], GROUND_Y - 18)
+		bug.sprite = _sprite("enemies/ladybug.png", Vector2(0, -6), 0.42, bug)
 		add_child(bug)
 		bugs.append(bug)
 	for n in NPCS:
 		var npc := Npc.new()
 		npc.level = self
 		npc.event_id = n[1]
-		npc.look = CAST.get(n[2], {})
+		npc.display_name = n[3]
 		npc.position = Vector2(n[0], GROUND_Y)
 		add_child(npc)
-		if not npc.look.is_empty():
-			var v := Control.new()
-			v.set_script(char_script)
-			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			npc.add_child(v)
-			v.position = Vector2(-50, -150)
-			v.size = Vector2(100, 150)
-			v.call("setup", npc.look, "neutral")
-			npc.visual = v
+		if int(n[2]) >= 0:
+			var a := AnimatedSprite2D.new()
+			a.sprite_frames = _frames(n[2])
+			a.play("idle")
+			a.scale = Vector2(0.82, 0.82)
+			a.position = Vector2(0, -52)
+			a.flip_h = true
+			a.modulate = Color(n[4])
+			npc.add_child(a)
+			npc.sprite = a
+		else:
+			var atm := Node2D.new()
+			npc.add_child(atm)
+			_rect(atm, Rect2(-38, -126, 76, 126), "2b3653")
+			_rect(atm, Rect2(-28, -114, 56, 36), "79c0ff")
+			_rect(atm, Rect2(-22, -62, 44, 8), "0d1117")
+			npc.sprite = atm
+		var tag := _world_label(n[3], 14, "ffffff")
+		tag.position = Vector2(-80, 8)
+		tag.size = Vector2(160, 20)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		npc.add_child(tag)
+		var mark := _world_label("!", 30, "ffffff")
+		var ms := StyleBoxFlat.new()
+		ms.bg_color = Color("f2a65a")
+		ms.set_corner_radius_all(20)
+		ms.content_margin_left = 14
+		ms.content_margin_right = 14
+		mark.add_theme_stylebox_override("normal", ms)
+		mark.position = Vector2(-18, -200)
+		npc.add_child(mark)
+		npc.mark = mark
 		npcs.append(npc)
 	for f in FLAGS:
 		var flag := Flag.new()
 		flag.level = self
 		flag.birthday = f[1]
 		flag.position = Vector2(f[0], GROUND_Y)
+		var a := AnimatedSprite2D.new()
+		var sf := SpriteFrames.new()
+		sf.remove_animation("default")
+		for col in ["Red", "Green"]:
+			sf.add_animation(col)
+			sf.set_animation_speed(col, 4.0)
+			sf.add_frame(col, _tex("items/flag%s1.png" % col))
+			sf.add_frame(col, _tex("items/flag%s2.png" % col))
+		a.sprite_frames = sf
+		a.play("Red")
+		a.scale = Vector2(0.9, 0.9)
+		a.position = Vector2(0, -56)
+		flag.add_child(a)
+		flag.sprite = a
+		var tag := _world_label("life.push" if not f[1] else "life.push · birthday", 14, "ffffff")
+		tag.position = Vector2(-70, 8)
+		tag.size = Vector2(140, 20)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		flag.add_child(tag)
 		add_child(flag)
 	var goal := Goal.new()
 	goal.level = self
 	goal.position = Vector2(6200, GROUND_Y)
-	goal.z_index = -5
+	goal.z_index = -6
 	add_child(goal)
+	_sprite("tiles/doorClosed_mid.png", Vector2(6200, GROUND_Y - 32), 0.5).z_index = -5
+	_sprite("tiles/doorClosed_top.png", Vector2(6200, GROUND_Y - 96), 0.5).z_index = -5
+	_sprite("tiles/signExit.png", Vector2(6110, GROUND_Y - 32), 0.5)
 
 
 func _rect(parent: Node, r: Rect2, color: String) -> ColorRect:
@@ -431,16 +589,27 @@ func _rect(parent: Node, r: Rect2, color: String) -> ColorRect:
 	return c
 
 
-func _circle_node(parent: Node, center: Vector2, radius: float, color: String) -> Polygon2D:
+func _circle(parent: Node, center: Vector2, radius: float, color: Color) -> Polygon2D:
 	var p := Polygon2D.new()
 	var pts := PackedVector2Array()
-	for i in 32:
-		var a := TAU * i / 32.0
+	for i in 28:
+		var a := TAU * i / 28.0
 		pts.append(center + Vector2(cos(a), sin(a)) * radius)
 	p.polygon = pts
-	p.color = Color(color)
+	p.color = color
 	parent.add_child(p)
 	return p
+
+
+func _world_label(text: String, sz: int, color: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", Color(color))
+	l.add_theme_color_override("font_outline_color", Color("1b2233"))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 func _spawn_player() -> void:
@@ -451,16 +620,14 @@ func _spawn_player() -> void:
 	r.size = Vector2(40, 80)
 	cs.shape = r
 	player.add_child(cs)
-	var v := Control.new()
-	v.set_script(char_script)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	player.add_child(v)
-	v.position = Vector2(-40, -78)
-	v.size = Vector2(80, 118)
-	v.pivot_offset = Vector2(40, 59)
-	v.call("setup", PLAYER_LOOKS[GameState.look % PLAYER_LOOKS.size()], "happy")
-	player.visual = v
-	var cam := Camera2D.new()
+	var a := AnimatedSprite2D.new()
+	a.sprite_frames = _frames(GameState.look % LOOK_SETS.size())
+	a.scale = Player.BASE
+	a.position = Vector2(0, -6)
+	a.play("idle")
+	player.add_child(a)
+	player.sprite = a
+	cam = Camera2D.new()
 	cam.limit_left = 0
 	cam.limit_right = int(LEVEL_END)
 	cam.limit_top = -200
@@ -472,7 +639,58 @@ func _spawn_player() -> void:
 	add_child(player)
 
 
-# ================================================================ UI
+func _process(delta: float) -> void:
+	if cam:
+		var cx := cam.get_screen_center_position().x
+		for L in city_layers:
+			L[0].position.x = maxf(0.0, cx - CITY_START) * float(L[1])
+		if shake > 0.0:
+			shake = maxf(0.0, shake - delta)
+			cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 10.0 * (shake / 0.3)
+		else:
+			cam.offset = Vector2.ZERO
+
+
+func burst(at: Vector2, color: Color, amount := 14) -> void:
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.one_shot = true
+	p.amount = amount
+	p.lifetime = 0.6
+	p.explosiveness = 1.0
+	p.spread = 180.0
+	p.initial_velocity_min = 120.0
+	p.initial_velocity_max = 260.0
+	p.gravity = Vector2(0, 500)
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.0
+	p.color = color
+	p.z_index = 15
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+
+func dust(at: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.one_shot = true
+	p.amount = 8
+	p.lifetime = 0.35
+	p.explosiveness = 1.0
+	p.direction = Vector2(0, -1)
+	p.spread = 80.0
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 90.0
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 5.0
+	p.color = Color(0.9, 0.9, 0.9, 0.7)
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+
+
+# ================================================================ UI (HUD only; decisions live in the world)
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
@@ -533,10 +751,10 @@ func _build_ui() -> void:
 	toast.add_theme_stylebox_override("normal", ts)
 	toast.visible = false
 	_place(toast, ui_root, Vector2(300, 748), Vector2(820, 38))
-	dialog = Control.new()
-	dialog.size = Vector2(1280, 800)
-	dialog.visible = false
-	ui_root.add_child(dialog)
+	overlay = Control.new()
+	overlay.size = Vector2(1280, 800)
+	overlay.visible = false
+	ui_root.add_child(overlay)
 
 
 func _refresh_hud() -> void:
@@ -549,17 +767,6 @@ func _refresh_hud() -> void:
 	var n := s.unpushed_count()
 	push_button.text = "life.push  ·  %d decision(s) not saved" % n if n > 0 else "life.push  ·  all saved"
 	push_button.size = Vector2(0, 36)
-	if player and not dead_state:
-		player.visual.call("set_mood", _player_mood())
-
-
-func _player_mood() -> String:
-	var m := GameState.meters
-	if int(m["health"]) < 25 or int(m["peace"]) < 20:
-		return "sad"
-	if int(m["money"]) < 15 or int(m["health"]) < 40 or int(m["family"]) < 25:
-		return "worried"
-	return "happy"
 
 
 func _toast(text: String, color := "7ee0a1", secs := 2.6) -> void:
@@ -573,19 +780,16 @@ func _toast(text: String, color := "7ee0a1", secs := 2.6) -> void:
 
 
 func _float_text(at: Vector2, text: String, color: String) -> void:
-	var l := _lbl(text, 18, color, "bold")
-	l.add_theme_color_override("font_outline_color", Color("0d1117"))
-	l.add_theme_constant_override("outline_size", 5)
-	l.position = at + Vector2(-40, -40)
+	var l := _world_label(text, 19, color)
+	l.add_theme_font_override("font", bold_font)
+	l.position = at + Vector2(-50, -40)
 	l.z_index = 20
 	add_child(l)
 	var tw := create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 50, 1.0)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.4)
+	tw.tween_property(l, "position:y", l.position.y - 55, 1.0)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.45)
 	tw.tween_callback(l.queue_free)
 
-
-# ---------------------------------------------------------------- small UI helpers
 
 func _place(node: Control, parent: Node, pos: Vector2, sz: Vector2) -> Control:
 	parent.add_child(node)
@@ -629,17 +833,6 @@ func _wrap(l: Label, width: float) -> Label:
 	return l
 
 
-func _chip(text: String, bg: String, fg := "ffffff", sz := 12) -> Label:
-	var l := _lbl(text, sz, fg, "bold")
-	var st := _box(bg, 6)
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 3
-	st.content_margin_bottom = 3
-	l.add_theme_stylebox_override("normal", st)
-	return l
-
-
 func _button(text: String, bg := "151d30", fg := "e8ecf4", border := "2b3653", sz := 14, style := "ui") -> Button:
 	var b := Button.new()
 	b.text = text
@@ -674,15 +867,69 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
-		if near_npc and not near_npc.done and not dialog_open and not dead_state:
-			_open_dialog(near_npc)
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if dialog_open:
+		var k: int = event.keycode
+		if k >= KEY_1 and k <= KEY_9:
+			var i := k - KEY_1
+			if i < choice_list.size():
+				_on_choice(choice_list[i][0], choice_list[i][1])
+		elif k == KEY_ESCAPE:
+			_close_dialog()
+		return
+	if event.keycode == KEY_E and near_npc and not near_npc.done and not dead_state:
+		_open_dialog(near_npc)
+
+
+func set_near(npc: Npc) -> void:
+	near_npc = npc
+	for n in npcs:
+		if n.teaser:
+			n.teaser.queue_free()
+			n.teaser = null
+	if npc and not npc.done and not dialog_open:
+		var e: Dictionary = EventManager.events.get(npc.event_id, {})
+		var b := _speech(npc, String(e.get("notify", "Got a minute?")) + "\n[E] talk", 300, "fbf7ef", "1b2233")
+		npc.teaser = b
+
+
+## A speech bubble in the world, above a character, with a little tail.
+func _speech(npc: Node2D, text: String, width: int, bg: String, fg: String, tail_x: float = -1.0) -> Control:
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.z_index = 30
+	var l := _wrap(_lbl(text, 16, fg), width - 28)
+	var st := _box(bg, 16, "1b2233", 2)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	l.add_theme_stylebox_override("normal", st)
+	holder.add_child(l)
+	npc.add_child(holder)
+	l.reset_size()
+	var h := l.get_combined_minimum_size().y
+	# tail_x: where along the bubble the tail sits (default: middle)
+	var tx := width / 2.0 if tail_x < 0.0 else tail_x
+	holder.position = Vector2(-tx, -230.0 - h)
+	var tail := Polygon2D.new()
+	tail.polygon = PackedVector2Array([Vector2(tx - 12, h - 2), Vector2(tx + 12, h - 2), Vector2(tx, h + 18)])
+	tail.color = Color(bg)
+	holder.add_child(tail)
+	holder.scale = Vector2(0.6, 0.6)
+	holder.pivot_offset = Vector2(tx, h)
+	var tw := create_tween()
+	tw.tween_property(holder, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return holder
 
 
 func on_pickup(p: Pickup) -> void:
 	var info: Array = PICKUPS[p.kind]
 	GameState.apply_effects({info[0]: info[1]})
 	_float_text(p.position, "+%d %s" % [info[1], METERS[info[0]]], METER_COLORS[info[0]])
+	burst(p.position, Color(METER_COLORS[info[0]]), 12)
+	play_sfx("coin" if p.kind == "coin" else "gem")
 	p.queue_free()
 	_refresh_hud()
 
@@ -693,16 +940,20 @@ func on_bug(bug: Bug) -> void:
 	if player.velocity.y > 40.0 and player.position.y < bug.position.y - 18.0:
 		bug.dead = true
 		var tw := create_tween()
-		tw.tween_property(bug, "scale", Vector2(1.4, 0.2), 0.15)
+		tw.tween_property(bug, "scale", Vector2(1.5, 0.2), 0.12)
 		tw.tween_callback(bug.queue_free)
 		player.velocity.y = -520.0
 		GameState.apply_effects({"career": 2})
 		_float_text(bug.position, "Bug fixed! +2 Career", "58a6ff")
+		burst(bug.position, Color("d73a49"), 16)
+		play_sfx("squish")
 	elif player.invuln <= 0.0:
 		GameState.apply_effects({"health": -8})
 		player.invuln = 1.2
 		player.velocity.y = -380.0
 		_float_text(player.position, "A bug bit you! -8 Health", "ff7b72")
+		shake = 0.3
+		play_sfx("hurt")
 		if int(GameState.meters["health"]) <= 0:
 			_die("Too many bugs, too little sleep. Your health ran out.")
 	_refresh_hud()
@@ -712,24 +963,34 @@ func on_flag(flag: Flag) -> void:
 	if flag.reached or dead_state:
 		return
 	flag.reached = true
-	flag.queue_redraw()
+	flag.sprite.play("Green")
 	if flag.birthday:
 		var drift := GameState.advance_year()
-		_float_text(flag.position + Vector2(0, -200), "Happy birthday! You're %d" % GameState.age, "f2a65a")
+		_float_text(flag.position + Vector2(0, -220), "Happy birthday! You're %d" % GameState.age, "f2a65a")
 		_toast("Age %d. %s" % [GameState.age, drift], "f2a65a")
 	last_flag_pos = flag.position + Vector2(0, -50)
 	var n := GameState.push()
-	_float_text(flag.position + Vector2(0, -160), "life.push · progress saved", "7ee0a1")
+	_float_text(flag.position + Vector2(0, -170), "life.push · saved", "7ee0a1")
+	burst(flag.position + Vector2(20, -120), Color("3fb950"), 20)
+	play_sfx("push")
 	if not flag.birthday:
-		_toast("Checkpoint: life.push saved %d decision(s). If you fall, life.clone brings you back here." % n)
+		_toast("Checkpoint: life.push saved %d decision(s). Fall, and life.clone brings you back here." % n)
 	_refresh_hud()
 
 
 func _manual_push() -> void:
 	var n := GameState.push()
-	last_flag_pos = player.position + Vector2(0, -10) if player.is_on_floor() else last_flag_pos
+	if player.is_on_floor():
+		last_flag_pos = player.position + Vector2(0, -10)
+	play_sfx("push")
 	_toast("life.push · %d decision(s) saved. You'll come back here if you fall." % n)
 	_refresh_hud()
+
+
+func _restart() -> void:
+	GameState.new_life(GameState.player_name, GameState.branch)
+	GameState.apply_profile()
+	get_tree().reload_current_scene()
 
 
 func on_goal() -> void:
@@ -737,14 +998,20 @@ func on_goal() -> void:
 		return
 	goal_done = true
 	player.frozen = true
-	player.visual.call("set_mood", "happy")
-	_clear_dialog()
-	dialog.visible = true
+	play_sfx("win")
+	burst(player.position + Vector2(0, -60), Color("e3b341"), 30)
+	_clear_overlay()
+	overlay.visible = true
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.5)
-	_place(dim, dialog, Vector2.ZERO, Vector2(1280, 800))
-	var p := _panel(dialog, Vector2(240, 120), Vector2(800, 520), "0f1420", 20, "2b3653", 1)
-	_place(_chip("LEVEL 1 COMPLETE", "238636", "ffffff", 14), p, Vector2(36, 32), Vector2(0, 0))
+	_place(dim, overlay, Vector2.ZERO, Vector2(1280, 800))
+	var p := _panel(overlay, Vector2(240, 120), Vector2(800, 520), "0f1420", 20, "2b3653", 1)
+	var chip := _lbl("LEVEL 1 COMPLETE", 14, "ffffff", "bold")
+	var cs := _box("238636", 6)
+	cs.content_margin_left = 8
+	cs.content_margin_right = 8
+	chip.add_theme_stylebox_override("normal", cs)
+	_place(chip, p, Vector2(36, 32), Vector2(0, 0))
 	_place(_lbl("You made it to your first job!", 30, "e8ecf4", "bold"), p, Vector2(36, 70), Vector2(720, 40))
 	var s := GameState
 	var mx := 36
@@ -774,25 +1041,28 @@ func on_goal() -> void:
 		get_tree().quit()
 
 
-func _restart() -> void:
-	GameState.new_life(GameState.player_name, GameState.branch)
-	get_tree().reload_current_scene()
+func _clear_overlay() -> void:
+	for c in overlay.get_children():
+		c.queue_free()
 
 
 func _die(reason: String) -> void:
 	if dead_state:
 		return
 	dead_state = true
+	_close_dialog()
 	player.frozen = true
-	player.visual.call("set_mood", "ko")
+	player.sprite.play("fall")
+	shake = 0.4
+	play_sfx("death")
 	if auto:
 		print("DIED at x=%d: %s" % [int(player.position.x), reason])
-	_clear_dialog()
-	dialog.visible = true
+	_clear_overlay()
+	overlay.visible = true
 	var dim := ColorRect.new()
 	dim.color = Color(0.1, 0, 0, 0.55)
-	_place(dim, dialog, Vector2.ZERO, Vector2(1280, 800))
-	var p := _panel(dialog, Vector2(290, 170), Vector2(700, 420), "1a0d10", 20, "6e2a2f", 1)
+	_place(dim, overlay, Vector2.ZERO, Vector2(1280, 800))
+	var p := _panel(overlay, Vector2(290, 170), Vector2(700, 420), "1a0d10", 20, "6e2a2f", 1)
 	_place(_lbl("fatal: process life terminated", 26, "ff7b72", "mono"), p, Vector2(40, 40), Vector2(620, 34))
 	_place(_wrap(_lbl(reason, 18, "e8ecf4"), 620), p, Vector2(40, 92), Vector2(620, 50))
 	if GameState.clones_left > 0:
@@ -822,18 +1092,15 @@ func _on_clone() -> void:
 	player.invuln = 1.5
 	dead_state = false
 	player.frozen = false
-	dialog.visible = false
-	_clear_dialog()
+	overlay.visible = false
+	_clear_overlay()
+	play_sfx("clone")
+	burst(player.position, Color("79c0ff"), 30)
 	_toast("life.clone · back at your last checkpoint · %d unsaved decision(s) lost" % lost, "ff7b72")
 	_refresh_hud()
 
 
-# ================================================================ decisions
-
-func _clear_dialog() -> void:
-	for c in dialog.get_children():
-		c.queue_free()
-
+# ================================================================ decisions, in the world
 
 func _open_dialog(npc: Npc) -> void:
 	var e: Dictionary = EventManager.events.get(npc.event_id, {})
@@ -842,120 +1109,115 @@ func _open_dialog(npc: Npc) -> void:
 	dialog_open = true
 	current_npc = npc
 	player.frozen = true
-	_clear_dialog()
-	dialog.visible = true
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	_place(dim, dialog, Vector2.ZERO, Vector2(1280, 800))
-	var p := _panel(dialog, Vector2(90, 90), Vector2(1100, 620), "0f1420", 22, "2b3653", 1)
-	if not npc.look.is_empty():
-		var v := Control.new()
-		v.set_script(char_script)
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place(v, p, Vector2(30, 40), Vector2(190, 290))
-		v.call("setup", npc.look, e.get("mood", "neutral"))
-	else:
-		_place(_chip("BANK SMS", "2b3653", "79c0ff", 16), p, Vector2(60, 120), Vector2(0, 0))
-	_place(_lbl(String(e.get("time", "")).to_upper(), 13, "f2a65a", "bold"), p, Vector2(250, 34), Vector2(800, 18))
-	_place(_lbl(e.get("speaker", ""), 20, "e8ecf4", "bold"), p, Vector2(250, 58), Vector2(800, 28))
-	var bub := _panel(p, Vector2(250, 98), Vector2(820, 170), "fbf7ef", 20)
+	player.facing = 1 if npc.position.x > player.position.x else -1
+	player.sprite.flip_h = player.facing < 0
+	if npc.teaser:
+		npc.teaser.queue_free()
+		npc.teaser = null
 	var text: String = e.get("text", "")
 	if e.has("messages"):
 		text = "\n".join(PackedStringArray(e["messages"]))
-	_place(_wrap(_lbl(text, 19, "1b2233"), 780), bub, Vector2(20, 16), Vector2(780, 140))
-	var hint := _wrap(_lbl("", 15, "1b2233"), 780)
-	var hs := _box("e9e1ff", 12)
-	hs.content_margin_left = 12
-	hs.content_margin_right = 12
-	hs.content_margin_top = 8
-	hs.content_margin_bottom = 8
-	hint.add_theme_stylebox_override("normal", hs)
-	hint.visible = false
-	var sx := 250
+	dialog_nodes.append(_speech(npc, text, 420, "fbf7ef", "1b2233", 50.0))
+	# choices float beside the player
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.z_index = 31
+	choice_list = []
+	var i := 1
 	for opt in e.get("options", []):
 		var cmd: String = opt.get("command", "life.commit")
-		if SECONDARY.has(cmd):
-			var b := _button("%s  ·  %s" % [ACTIONS.get(cmd, cmd), cmd], "151d30", "c9a8ff" if cmd == "life.stash" else "79c0ff", "2b3653", 13)
-			b.focus_mode = Control.FOCUS_NONE
-			b.pressed.connect(_on_choice.bind(opt, b, hint))
-			_place(b, p, Vector2(sx, 280), Vector2(0, 36))
-			sx += int(b.get_minimum_size().x) + 10
-	var walk := _button("Walk away (decide later)", "151d30", "aab3c5", "2b3653", 13)
+		var eff := ""
+		var effects: Dictionary = opt.get("effects", {})
+		for key in METERS:
+			if effects.has(key) and int(effects[key]) != 0:
+				eff += "  %s%s" % [METERS[key], "↑" if int(effects[key]) > 0 else "↓"]
+		for key in opt.get("random", {}):
+			if METERS.has(key):
+				eff += "  %s?" % METERS[key]
+		var b := _button("%d  %s · %s%s" % [i, ACTIONS.get(cmd, "DECIDE"), opt.get("label", ""), eff], "0f1420" if not SECONDARY.has(cmd) else "1a1530", "e8ecf4" if not SECONDARY.has(cmd) else "c9a8ff", "2b3653", 14)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = cmd
+		b.pressed.connect(_on_choice.bind(opt, b))
+		box.add_child(b)
+		choice_list.append([opt, b])
+		i += 1
+	var walk := _button("Esc  walk away (decide later)", "0f1420", "aab3c5", "2b3653", 13)
+	walk.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	walk.focus_mode = Control.FOCUS_NONE
 	walk.pressed.connect(_close_dialog)
-	_place(walk, p, Vector2(sx, 280), Vector2(0, 36))
-	_place(hint, p, Vector2(250, 324), Vector2(820, 0))
-	var mains := []
-	for opt in e.get("options", []):
-		if not SECONDARY.has(opt.get("command", "life.commit")):
-			mains.append(opt)
-	var cw := int((1040 - (mains.size() - 1) * 14) / mains.size())
-	for i in mains.size():
-		var card := _choice_card(mains[i], cw, hint)
-		_place(card, p, Vector2(30 + i * (cw + 14), 420), Vector2(cw, 170))
+	box.add_child(walk)
+	add_child(box)
+	box.reset_size()
+	var bw := box.get_combined_minimum_size().x
+	# keep the choices clear of the NPC's speech bubble (bubble is 420 wide, centred on the NPC)
+	var npc_x := npc.position.x
+	# the camera follows the player, so use the player as the screen centre
+	var scr_l := player.position.x - 620.0
+	var scr_r := player.position.x + 620.0
+	# dialog bubble runs from npc_x - 50 to npc_x + 370
+	var left_x := npc_x - 70.0 - bw
+	var right_x := npc_x + 390.0
+	var bx := left_x
+	if left_x < scr_l and right_x + bw <= scr_r:
+		bx = right_x
+	elif left_x < scr_l:
+		bx = scr_l
+	box.position = Vector2(bx, GROUND_Y - 300)
+	box.modulate.a = 0.0
+	create_tween().tween_property(box, "modulate:a", 1.0, 0.2)
+	dialog_nodes.append(box)
+	hint_label = null
 	if shot == "dialog":
 		return
 	if auto:
-		var pick: Dictionary = mains.pick_random()
-		_on_choice.call_deferred(pick, null, hint)
+		var mains := choice_list.filter(func(c): return not SECONDARY.has(c[0].get("command", "life.commit")))
+		var pick: Array = mains.pick_random()
+		_on_choice.call_deferred(pick[0], pick[1])
 
 
-func _choice_card(opt: Dictionary, width: int, hint: Label) -> Button:
+func _on_choice(opt: Dictionary, b: Button) -> void:
+	if not dialog_open:
+		return
 	var cmd: String = opt.get("command", "life.commit")
-	var b := _button("", "151d30", "e8ecf4", "2b3653")
-	b.focus_mode = Control.FOCUS_NONE
-	var inner := Control.new()
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(inner, b, Vector2(18, 14), Vector2(width - 36, 140))
-	_place(_chip(ACTIONS.get(cmd, "DECIDE"), "238636"), inner, Vector2(0, 0), Vector2(0, 0))
-	var label := _wrap(_lbl(opt.get("label", ""), 18, "e8ecf4", "bold"), width - 36)
-	label.max_lines_visible = 2
-	_place(label, inner, Vector2(0, 32), Vector2(width - 36, 50))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(row, inner, Vector2(0, 90), Vector2(width - 36, 24))
-	var eff: Dictionary = opt.get("effects", {})
-	for key in METERS:
-		if eff.has(key) and int(eff[key]) != 0:
-			var d := int(eff[key])
-			row.add_child(_chip("%s %s" % [METERS[key], "↑" if d > 0 else "↓"], "2a3346", METER_COLORS[key], 12))
-	for key in opt.get("random", {}):
-		if METERS.has(key):
-			row.add_child(_chip("%s ?" % METERS[key], "2a3346", METER_COLORS[key], 12))
-	_place(_lbl(cmd, 12, "aab3c5", "mono"), inner, Vector2(0, 124), Vector2(200, 16))
-	b.pressed.connect(_on_choice.bind(opt, b, hint))
-	return b
-
-
-func _on_choice(opt: Dictionary, b: Button, hint: Label) -> void:
-	var cmd: String = opt.get("command", "life.commit")
-	var e: Dictionary = EventManager.events.get(current_npc.event_id, {})
 	if cmd == "life.pull" or cmd == "life.fetch":
-		hint.text = opt.get("hint", "")
-		hint.visible = true
+		if hint_label == null:
+			hint_label = _wrap(_lbl("", 15, "1b2233"), 380)
+			var st := _box("e9e1ff", 14, "7a5bd0", 2)
+			st.content_margin_left = 12
+			st.content_margin_right = 12
+			st.content_margin_top = 8
+			st.content_margin_bottom = 8
+			hint_label.add_theme_stylebox_override("normal", st)
+			hint_label.z_index = 32
+			add_child(hint_label)
+			hint_label.position = current_npc.position + Vector2(-200, -470)
+			dialog_nodes.append(hint_label)
+		hint_label.text = opt.get("hint", "")
 		if b:
 			b.disabled = true
 		return
 	if cmd == "life.stash":
+		play_sfx("stash")
 		_toast("life.stash · you walk away for now. They'll still be here.", "c9a8ff")
 		_close_dialog()
 		return
+	var e: Dictionary = EventManager.events.get(current_npc.event_id, {})
 	var msg: String = opt.get("message", String(opt.get("label", "")).to_lower())
 	var before := GameState.meters.duplicate()
 	GameState.apply_option(opt, e.get("id", ""))
 	GameState.commit(msg)
 	current_npc.done = true
-	var net := 0
 	var y := 0.0
+	var net := 0
 	for key in METERS:
 		var d := int(GameState.meters[key]) - int(before[key])
 		net += d
 		if d != 0:
-			_float_text(player.position + Vector2(0, -60 - y), "%s %+d" % [METERS[key], d], METER_COLORS[key])
+			_float_text(player.position + Vector2(0, -70 - y), "%s %+d" % [METERS[key], d], METER_COLORS[key])
 			y += 30.0
-	if current_npc.visual:
-		current_npc.visual.call("set_mood", "happy" if net >= 0 else "sad")
+	play_sfx("decide")
+	burst(player.position + Vector2(0, -60), Color("7ee0a1") if net >= 0 else Color("ff7b72"), 18)
 	_toast("$ %s -m \"%s\"" % ["life.commit" if cmd == "life.commit" else cmd + " && life.commit", msg])
 	_close_dialog()
 	if int(GameState.meters["health"]) <= 0:
@@ -963,11 +1225,16 @@ func _on_choice(opt: Dictionary, b: Button, hint: Label) -> void:
 
 
 func _close_dialog() -> void:
-	dialog_open = false
-	dialog.visible = false
-	_clear_dialog()
-	if not dead_state and not goal_done:
-		player.frozen = false
+	for n in dialog_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	dialog_nodes = []
+	choice_list = []
+	hint_label = null
+	if dialog_open:
+		dialog_open = false
+		if not dead_state and not goal_done:
+			player.frozen = false
 	_refresh_hud()
 
 
@@ -975,7 +1242,7 @@ func _close_dialog() -> void:
 
 func auto_input(p: Player) -> Array:
 	var jump := false
-	var ahead := p.position.x + 70.0
+	var ahead := p.position.x + 80.0
 	var on_ground := false
 	for seg in SEGMENTS:
 		if ahead >= seg[0] and ahead <= seg[1]:
@@ -993,20 +1260,22 @@ func auto_input(p: Player) -> Array:
 func _take_shot() -> void:
 	match shot:
 		"dialog":
-			player.position = Vector2(NPCS[1][0] - 40, GROUND_Y - 40)
-			for i in 20:
+			player.position = Vector2(NPCS[1][0] - 70, GROUND_Y - 50)
+			for i in 30:
 				await get_tree().physics_frame
 			_open_dialog(npcs[1])
+		"teaser":
+			player.position = Vector2(NPCS[0][0] - 70, GROUND_Y - 50)
 		"death":
-			player.position = Vector2(2000, GROUND_Y - 40)
+			player.position = Vector2(2000, GROUND_Y - 50)
 			for i in 20:
 				await get_tree().physics_frame
 			_die("You fell into a gap. Some deadlines swallow you whole.")
 		"goal":
-			player.position = Vector2(6150, GROUND_Y - 40)
+			player.position = Vector2(6150, GROUND_Y - 50)
 		_:
-			player.position = Vector2(float(shot), GROUND_Y - 40)
-	for i in 40:
+			player.position = Vector2(float(shot), GROUND_Y - 50)
+	for i in 50:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(shot_path)
 	get_tree().quit()

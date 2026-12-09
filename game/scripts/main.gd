@@ -82,6 +82,20 @@ var setup_screens: Array = []
 var beats: Array = []
 var counsellor := {}
 var last_reaction: Array = []
+var finance := {}
+var career_pick := -1
+var career_buttons: Array = []
+var career_slider: HSlider
+var career_target_label: Label
+var career_skills: Label
+var plan := {}
+var plan_labels := {}
+var plan_expense: SpinBox
+var plan_mix_buttons := {}
+var plan_risk: Label
+var plan_goal_rows: Array = []
+var plan_total: Label
+var plan_verdict: Label
 var presets: Array = []
 var form_controls := {}
 var player_name_input := ""
@@ -141,7 +155,7 @@ func _ready() -> void:
 		player_name_input = "Autoplay"
 		mode = "story"
 		_show_profile()
-	elif shot_screen.begins_with("setup"):
+	elif shot_screen.begins_with("setup") or shot_screen in ["career", "plan"]:
 		player_name_input = "Priya"
 		_show_profile()
 		if shot_screen == "setup_form":
@@ -155,6 +169,14 @@ func _ready() -> void:
 			_show_setup()
 		elif shot_screen == "setup":
 			_pick_preset(2)
+		elif shot_screen == "career" or shot_screen == "plan":
+			_pick_preset(2 if shot_n == 2 else 0)
+			shot_n = 1
+			if shot_screen == "career":
+				_on_profile_done()
+			else:
+				_show_career()
+				_on_career_done()
 	else:
 		_show_title()
 
@@ -939,7 +961,7 @@ func _setup_summary(p: Panel) -> void:
 		print("PROFILE %s · meters %s · flags %s" % [GameState.city_now(), GameState.meters, GameState.flags.keys()])
 		for r in GameState.profile_reasons:
 			print("  ", r[0], ": ", r[1])
-	var go := _big_button("Begin at age 21")
+	var go := _big_button("Next: career guide  →")
 	go.pressed.connect(_on_profile_done)
 	_place(go, p, Vector2(724, 656), Vector2(280, 50))
 	if _maybe_shot("setup"):
@@ -962,12 +984,14 @@ func _pick_look(i: int) -> void:
 
 
 func _on_profile_done() -> void:
-	_start_life(_name_or_default(), String(GameState.profile.get("branch", "Computer Science / IT")))
+	plan = {}
+	_show_career()
 
 
-func _start_life(n: String, br: String) -> void:
-	GameState.new_life(n, br)
-	GameState.apply_profile()
+func _start_life(n: String, br: String, keep := false) -> void:
+	if not keep:
+		GameState.new_life(n, br)
+		GameState.apply_profile()
 	GameState.look = player_look
 	if mode == "adventure" and not autoplay:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/level.tscn")
@@ -983,6 +1007,355 @@ func _start_life(n: String, br: String) -> void:
 	_game_chrome(true)
 	_show_toast("A new life begins. Family finances: %s." % GameState.finances)
 	_go_hub()
+
+
+# ================================================================ life planning: career guide and 5-year call
+
+func _fin() -> Dictionary:
+	if finance.is_empty():
+		var f := FileAccess.open("res://data/finance_india.json", FileAccess.READ)
+		finance = JSON.parse_string(f.get_as_text())
+	return finance
+
+
+func _inr(v: float) -> String:
+	var n := int(round(v))
+	var digits := str(absi(n))
+	var out := ""
+	# Indian grouping: last 3 digits, then 2 at a time
+	if digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3)
+		digits = digits.substr(0, digits.length() - 3)
+		while digits.length() > 2:
+			out = "," + digits.substr(digits.length() - 2) + out
+			digits = digits.substr(0, digits.length() - 2)
+	return ("-" if n < 0 else "") + "₹" + digits + out
+
+
+func _lpa(v: float) -> String:
+	return "₹%s LPA" % (str(int(v)) if is_equal_approx(v, round(v)) else "%.1f" % v)
+
+
+func _careers() -> Array:
+	var br := String(GameState.profile.get("branch", "Computer Science / IT"))
+	var c: Dictionary = _fin()["careers"]
+	return c.get(br, c["Computer Science / IT"])
+
+
+## Step 1 of planning: which jobs your degree leads to, and a 5-year pay target (life.config + life.milestone).
+func _show_career() -> void:
+	_clear(stage)
+	_game_chrome(false)
+	scene_view.set_scene("counsellor", 0.6)
+	var p := _panel(stage, Vector2(40, 24), Vector2(1200, 752), C_PANEL, 18, C_BORDER, 1)
+	_place(_chip("LIFE.CONFIG · CAREER GUIDE", "1f6feb", "ffffff", 12), p, Vector2(30, 22), Vector2(0, 0))
+	var br := String(GameState.profile.get("branch", "Computer Science / IT"))
+	var deg := String(GameState.profile.get("degree", "B.Tech"))
+	_place(_lbl("Where can a %s in %s take you?" % [deg, br], 26, C_TEXT, "bold"), p, Vector2(30, 50), Vector2(1100, 34))
+	_place(_wrap(_lbl("%s: \"Pick the path that interests you most. Pay is a yearly package (CTC) in lakhs. Five-year figures are estimates, not promises.\"" % counsellor.get("name", "Counsellor"), 14, C_GREEN), 1120), p, Vector2(30, 90), Vector2(1120, 40))
+	var cards := _careers()
+	if career_pick < 0 or career_pick >= cards.size():
+		career_pick = 0
+	career_buttons = []
+	for i in cards.size():
+		var c: Dictionary = cards[i]
+		var b := _button("", C_CARD, C_TEXT, C_BORDER)
+		b.pressed.connect(_pick_career.bind(i))
+		_place(b, p, Vector2(30 + (i % 3) * 384, 136 + (i / 3) * 214), Vector2(372, 204))
+		var inner := Control.new()
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(inner, b, Vector2(14, 12), Vector2(344, 184))
+		_place(_wrap(_lbl(String(c["name"]), 16, C_TEXT, "bold"), 344), inner, Vector2(0, 0), Vector2(344, 22))
+		_place(_wrap(_lbl(String(c["does"]), 12, C_MUTED), 344), inner, Vector2(0, 50), Vector2(344, 34))
+		_place(_lbl("Starts %s–%s" % [_lpa(c["fresher"][0]), _lpa(c["fresher"][1]).trim_prefix("₹")], 14, C_ORANGE, "bold"), inner, Vector2(0, 90), Vector2(344, 18))
+		_place(_lbl("In 5 years: %s–%s (estimate)" % [_lpa(c["five_year"][0]), _lpa(c["five_year"][1]).trim_prefix("₹")], 13, C_BLUE), inner, Vector2(0, 110), Vector2(344, 18))
+		_place(_wrap(_lbl("+ " + String(c["plus"]), 12, C_GREEN), 344), inner, Vector2(0, 134), Vector2(344, 18))
+		_place(_wrap(_lbl("− " + String(c["minus"]), 12, C_RED), 344), inner, Vector2(0, 156), Vector2(344, 18))
+		career_buttons.append(b)
+	var y := 136 + ((cards.size() + 2) / 3) * 214 + 4
+	career_target_label = _lbl("", 17, C_TEXT, "bold")
+	_place(career_target_label, p, Vector2(30, y), Vector2(700, 24))
+	career_slider = HSlider.new()
+	career_slider.min_value = 3
+	career_slider.max_value = 60
+	career_slider.step = 0.5
+	career_slider.value_changed.connect(func(_v): _career_label())
+	_place(career_slider, p, Vector2(30, y + 32), Vector2(700, 24))
+	career_skills = _wrap(_lbl("", 13, C_MUTED), 700)
+	_place(career_skills, p, Vector2(30, y + 62), Vector2(700, 40))
+	_pick_career(career_pick)
+	var back := _button("Back", C_CARD, C_TEXT, C_BORDER, 15)
+	back.pressed.connect(func(): setup_step = _summary_step(); _show_setup())
+	_place(back, p, Vector2(30, 690), Vector2(120, 46))
+	var go := _big_button("life.milestone: set my target  →")
+	go.pressed.connect(_on_career_done)
+	_place(go, p, Vector2(830, 690), Vector2(340, 46))
+	_place(_wrap(_lbl("Pay data researched in %s. Sources are listed in the game's data file. Not financial advice." % _fin()["as_of"], 11, C_MUTED), 600), p, Vector2(170, 702), Vector2(600, 30))
+	if _maybe_shot("career"):
+		return
+	if autoplay:
+		_on_career_done.call_deferred()
+
+
+func _pick_career(i: int) -> void:
+	career_pick = i
+	var cards := _careers()
+	for k in career_buttons.size():
+		var b: Button = career_buttons[k]
+		var st := _box(C_CARD, 12, C_GREEN if k == i else C_BORDER, 3 if k == i else 1)
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("hover", st)
+		b.add_theme_stylebox_override("pressed", st)
+	var c: Dictionary = cards[i]
+	career_slider.value = (float(c["five_year"][0]) + float(c["five_year"][1])) / 2.0
+	career_skills.text = "Skills to build: %s" % c["skills"]
+	_career_label()
+
+
+func _career_label() -> void:
+	career_target_label.text = "My target package at 26: %s a year" % _lpa(career_slider.value)
+
+
+func _on_career_done() -> void:
+	var c: Dictionary = _careers()[career_pick]
+	GameState.flags["career_path"] = c["id"]
+	GameState.flags["target_lpa"] = career_slider.value
+	plan["path"] = c
+	plan["target_lpa"] = career_slider.value
+	# starting package: your salary if you entered one, else the middle of the path's fresher range
+	var monthly := float(GameState.profile.get("salary", 0))
+	var cur := GameState.currency()
+	var fx: Dictionary = _fin()["fx_to_inr"]
+	plan["abroad"] = cur != "" and cur != "INR"
+	plan["fx"] = float(fx.get(cur, 1.0))
+	plan["ctc"] = monthly * 12.0 * float(plan["fx"]) if monthly > 0 else (float(c["fresher"][0]) + float(c["fresher"][1])) / 2.0 * 100000.0
+	if autoplay:
+		print("CAREER %s · target %s · start CTC %s" % [c["name"], _lpa(career_slider.value), _inr(plan["ctc"])])
+	_show_plan()
+
+
+## Tax under the new regime (FY 2026-27), simplified: standard deduction, slabs, the Rs 12 lakh rebate and 4% cess.
+func _tax(ctc: float) -> Dictionary:
+	var f := _fin()
+	if plan.get("abroad", false):
+		# working abroad: local tax and pension rules are not modelled yet (see docs/TODO.md)
+		return {"tax": 0.0, "pf": 0.0, "in_hand": ctc / 12.0}
+	var tx: Dictionary = f["tax_new_regime"]
+	var basic := ctc * float(f["epf"]["basic_share_of_ctc"])
+	var pf := basic * float(f["epf"]["employee_rate"])
+	var taxable := maxf(0.0, ctc - pf - float(tx["standard_deduction"]))
+	var tax := 0.0
+	if taxable > float(tx["rebate_limit"]):
+		var prev := 0.0
+		for s in tx["slabs"]:
+			var top := float(s[0])
+			if taxable > prev:
+				tax += (minf(taxable, top) - prev) * float(s[1])
+			prev = top
+		tax *= 1.0 + float(tx["cess"])
+	var in_hand := (ctc - 2.0 * pf - tax) / 12.0
+	return {"tax": tax, "pf": pf, "in_hand": in_hand}
+
+
+func _sip(target: float, years: float, rate_pct: float) -> float:
+	var i := rate_pct / 100.0 / 12.0
+	var n := years * 12.0
+	if n <= 0:
+		return target
+	return target * i / ((pow(1.0 + i, n) - 1.0) * (1.0 + i))
+
+
+## Step 2: the 5-year planning call (life.review): what you take home, your goals and what they need each month.
+func _show_plan() -> void:
+	_clear(stage)
+	_game_chrome(false)
+	scene_view.set_scene("counsellor", 0.5)
+	var f := _fin()
+	var p := _panel(stage, Vector2(40, 24), Vector2(1200, 752), C_PANEL, 18, C_BORDER, 1)
+	# the video call window
+	var call := _panel(p, Vector2(24, 22), Vector2(330, 230), "1b2438", 14, "2b3653", 1)
+	_char(counsellor.get("look", {}), "happy", call, Vector2(70, 14), Vector2(190, 200))
+	_place(_chip("● LIVE  life.review", "b62324", "ffffff", 11), call, Vector2(12, 10), Vector2(0, 0))
+	_place(_lbl("%s · 5-year planning call" % counsellor.get("name", ""), 13, C_TEXT, "bold"), call, Vector2(12, 202), Vector2(310, 18))
+	# money breakdown
+	var box := _panel(p, Vector2(24, 266), Vector2(330, 400), C_CARD, 12)
+	_place(_lbl("YOUR MONEY AT 21", 12, C_MUTED, "bold"), box, Vector2(16, 12), Vector2(300, 16))
+	plan_labels = {}
+	var rows := [["ctc", "Package (CTC) per year"], ["tax", "Income tax (new regime)"], ["pf", "Provident fund (you + company)"], ["in_hand", "In hand per month"]]
+	var yy := 36
+	for r in rows:
+		_place(_lbl(r[1], 13, C_MUTED), box, Vector2(16, yy), Vector2(200, 18))
+		var v := _lbl("", 14, C_TEXT, "bold")
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_place(v, box, Vector2(190, yy), Vector2(124, 18))
+		plan_labels[r[0]] = v
+		yy += 26
+	_place(_lbl("Expenses per month (rent, food, travel, EMIs, home)", 12, C_MUTED), box, Vector2(16, yy + 6), Vector2(310, 16))
+	plan_expense = SpinBox.new()
+	plan_expense.min_value = 0
+	plan_expense.max_value = 10000000
+	plan_expense.step = 500
+	plan_expense.allow_greater = true
+	_place(plan_expense, box, Vector2(16, yy + 26), Vector2(298, 36))
+	var left_l := _lbl("", 16, C_GREEN, "bold")
+	_place(left_l, box, Vector2(16, yy + 74), Vector2(300, 22))
+	plan_labels["left"] = left_l
+	var tax_note := "Tax uses FY 2026-27 slabs: no tax up to ₹12 lakh of taxable income after the ₹75,000 standard deduction. PF assumes basic pay is 40% of CTC. Simplified."
+	if plan.get("abroad", false):
+		tax_note = "Your %s pay is shown in rupees at about ₹%s per %s (late 2026). Local tax and pension abroad aren't included yet, so use your take-home pay for expenses." % [GameState.currency(), str(int(plan["fx"])), GameState.currency()]
+	_place(_wrap(_lbl(tax_note, 11, C_MUTED), 300), box, Vector2(16, yy + 104), Vector2(300, 60))
+	var tx := _tax(float(plan["ctc"]))
+	var exp_default := float(GameState.profile.get("rent", 0)) + float(GameState.profile.get("living", 0)) + float(GameState.profile.get("sent_home", 0))
+	exp_default += float(GameState.profile.get("emi_education", 0)) + float(GameState.profile.get("emi_home", 0)) + float(GameState.profile.get("emi_car", 0)) + float(GameState.profile.get("emi_personal", 0))
+	exp_default *= float(plan.get("fx", 1.0))
+	if exp_default <= 0:
+		exp_default = round(float(tx["in_hand"]) * 0.55 / 500.0) * 500.0
+	plan_expense.value = exp_default
+	plan_expense.value_changed.connect(func(_v): _plan_refresh())
+
+	# right side: goals
+	_place(_chip("LIFE.REVIEW · NEXT 5 YEARS", "238636", "ffffff", 12), p, Vector2(380, 22), Vector2(0, 0))
+	var c: Dictionary = plan["path"]
+	_place(_wrap(_lbl("Path: %s. Target at 26: %s a year." % [c["name"], _lpa(plan["target_lpa"])], 18, C_TEXT, "bold"), 790), p, Vector2(380, 48), Vector2(790, 26))
+	_place(_lbl("How do you want to invest?", 13, C_MUTED), p, Vector2(380, 84), Vector2(400, 18))
+	var mx := 380
+	plan_mix_buttons = {}
+	for m in f["mixes"]:
+		var md: Dictionary = f["mixes"][m]
+		var b := _button("%s · about %.1f%% a year\n%s" % [md["label"], md["rate"], md["detail"]], C_CARD, C_TEXT, C_BORDER, 13)
+		b.pressed.connect(func(): plan["mix"] = m; _plan_refresh())
+		_place(b, p, Vector2(mx, 106), Vector2(258, 56))
+		plan_mix_buttons[m] = b
+		mx += 266
+	if not plan.has("mix"):
+		plan["mix"] = String(GameState.profile.get("risk", "Balanced")).to_lower().replace("play it safe", "safe").replace("take risks", "growth")
+		if not f["mixes"].has(plan["mix"]):
+			plan["mix"] = "balanced"
+	plan_risk = _lbl("", 12, C_ORANGE)
+	_place(plan_risk, p, Vector2(380, 166), Vector2(790, 16))
+	# goal rows
+	var head_y := 192
+	for h in [["Goal", 380], ["Amount", 760], ["Years", 920], ["Needs / month", 1040]]:
+		_place(_lbl(h[0], 12, C_MUTED, "bold"), p, Vector2(h[1], head_y), Vector2(150, 16))
+	plan_goal_rows = []
+	var gy := head_y + 22
+	for g in f["goals"]:
+		var cb := CheckBox.new()
+		cb.text = String(g["label"])
+		cb.add_theme_font_size_override("font_size", 14)
+		cb.button_pressed = g["id"] in ["emergency", "parents", "home"]
+		cb.toggled.connect(func(_on): _plan_refresh())
+		_place(cb, p, Vector2(376, gy), Vector2(380, 34))
+		var amt := SpinBox.new()
+		amt.min_value = 0
+		amt.max_value = 100000000
+		amt.step = 10000
+		amt.allow_greater = true
+		amt.value = float(g.get("default_amount", 0))
+		amt.editable = not g.has("auto")
+		amt.value_changed.connect(func(_v): _plan_refresh())
+		_place(amt, p, Vector2(760, gy), Vector2(150, 34))
+		var yrs := SpinBox.new()
+		yrs.min_value = 1
+		yrs.max_value = 10
+		yrs.value = float(g["default_years"])
+		yrs.value_changed.connect(func(_v): _plan_refresh())
+		_place(yrs, p, Vector2(920, gy), Vector2(100, 34))
+		var need := _lbl("", 14, C_TEXT, "bold")
+		_place(need, p, Vector2(1040, gy + 6), Vector2(140, 20))
+		plan_goal_rows.append({"g": g, "cb": cb, "amt": amt, "yrs": yrs, "need": need})
+		gy += 42
+	plan_total = _lbl("", 17, C_TEXT, "bold")
+	_place(plan_total, p, Vector2(380, gy + 8), Vector2(790, 24))
+	plan_verdict = _wrap(_lbl("", 14, C_GREEN), 790)
+	_place(plan_verdict, p, Vector2(380, gy + 38), Vector2(790, 44))
+	# NRI: the accounts to know
+	if GameState.flags.has("nri") or String(GameState.profile.get("residency", "")) == "NRI":
+		var nri := _panel(p, Vector2(380, gy + 88), Vector2(790, 96), "151d30", 10, "1f6feb", 1)
+		_place(_lbl("Living abroad? life.remote add: the three NRI accounts", 13, C_BLUE, "bold"), nri, Vector2(14, 8), Vector2(760, 18))
+		var ny := 30
+		for a in f["nri_accounts"]:
+			_place(_lbl("%s · %s. %s. %s." % [a["name"], a["what"], a["tax"], a["move"]], 12, C_TEXT), nri, Vector2(14, ny), Vector2(770, 16))
+			ny += 20
+	var back := _button("Back", C_CARD, C_TEXT, C_BORDER, 15)
+	back.pressed.connect(_show_career)
+	_place(back, p, Vector2(24, 690), Vector2(120, 46))
+	var go := _big_button("life.commit -m \"5-year plan\"  ·  begin at 21")
+	go.pressed.connect(_on_plan_done)
+	_place(go, p, Vector2(760, 690), Vector2(410, 46))
+	_place(_wrap(_lbl("Returns are long-run averages (FD 6.25%, PPF 7.1%, EPF 8.25%, Nifty 50 about 11–12% over 20 years), not guarantees. Not financial advice.", 11, C_MUTED), 580), p, Vector2(160, 696), Vector2(580, 30))
+	_plan_refresh()
+	if _maybe_shot("plan"):
+		return
+	if autoplay:
+		_on_plan_done.call_deferred()
+
+
+func _plan_refresh() -> void:
+	var f := _fin()
+	var tx := _tax(float(plan["ctc"]))
+	(plan_labels["ctc"] as Label).text = _inr(plan["ctc"])
+	(plan_labels["tax"] as Label).text = "not included" if plan.get("abroad", false) else (_inr(tx["tax"]) if float(tx["tax"]) > 0 else "₹0")
+	(plan_labels["pf"] as Label).text = "not included" if plan.get("abroad", false) else _inr(float(tx["pf"]) * 2.0)
+	(plan_labels["in_hand"] as Label).text = _inr(tx["in_hand"])
+	var left := float(tx["in_hand"]) - plan_expense.value
+	(plan_labels["left"] as Label).text = "Left to save each month: %s" % _inr(left)
+	(plan_labels["left"] as Label).add_theme_color_override("font_color", Color(C_GREEN if left > 0 else C_RED))
+	var mix := String(plan["mix"])
+	for m in plan_mix_buttons:
+		var b: Button = plan_mix_buttons[m]
+		var st := _box("1a2a1f" if m == mix else C_CARD, 10, C_GREEN if m == mix else C_BORDER, 2 if m == mix else 1)
+		st.content_margin_left = 12
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("hover", st)
+	var md: Dictionary = f["mixes"][mix]
+	plan_risk.text = "%s: %s" % [md["label"], md["risk"]]
+	var total := 0.0
+	var goals := []
+	for row in plan_goal_rows:
+		var g: Dictionary = row["g"]
+		var amt: SpinBox = row["amt"]
+		if g.has("auto"):
+			amt.value = round(plan_expense.value * 6.0 / 1000.0) * 1000.0
+		var on: bool = (row["cb"] as CheckBox).button_pressed
+		var yrs: float = (row["yrs"] as SpinBox).value
+		# the emergency fund stays in a bank FD whatever the mix
+		var rate := float(f["rates"]["fd"]) if g.has("auto") else float(md["rate"])
+		var need := _sip(amt.value, yrs, rate)
+		(row["need"] as Label).text = _inr(need) if on else "—"
+		(row["need"] as Label).add_theme_color_override("font_color", Color(C_TEXT if on else C_MUTED))
+		if on:
+			total += need
+			goals.append({"id": g["id"], "amount": amt.value, "years": yrs, "monthly": round(need)})
+	plan["goals"] = goals
+	plan["monthly_needed"] = round(total)
+	plan["monthly_left"] = round(left)
+	plan_total.text = "Total to invest: %s a month, out of %s you can save" % [_inr(total), _inr(maxf(left, 0))]
+	var name := String(counsellor.get("name", "Counsellor"))
+	if left <= 0:
+		plan_verdict.text = "%s: \"Right now you spend all you earn. Let's cut expenses first; even ₹2,000 a month is a start.\"" % name
+		plan_verdict.add_theme_color_override("font_color", Color(C_RED))
+	elif total <= left:
+		plan_verdict.text = "%s: \"You can do all of this and still keep %s a month spare. Start the SIPs in your first month, before lifestyle catches up.\"" % [name, _inr(left - total)]
+		plan_verdict.add_theme_color_override("font_color", Color(C_GREEN))
+	else:
+		plan_verdict.text = "%s: \"You're short by %s a month. Push a goal back a year or two, pick a smaller amount, or aim for that higher package.\"" % [name, _inr(total - left)]
+		plan_verdict.add_theme_color_override("font_color", Color(C_ORANGE))
+
+
+func _on_plan_done() -> void:
+	plan["expenses"] = plan_expense.value
+	GameState.flags["plan"] = plan.duplicate(true)
+	# a plan you can afford gives peace of mind; an impossible one adds a little pressure
+	if float(plan["monthly_needed"]) <= float(plan["monthly_left"]) and float(plan["monthly_left"]) > 0:
+		GameState.meters["peace"] = mini(100, int(GameState.meters["peace"]) + 5)
+		GameState.meters["money"] = mini(100, int(GameState.meters["money"]) + 3)
+	else:
+		GameState.meters["peace"] = maxi(0, int(GameState.meters["peace"]) - 3)
+	GameState.last_push = GameState._snapshot()
+	if autoplay:
+		print("PLAN mix %s · needs %s/month · can save %s/month · goals %d" % [plan["mix"], _inr(plan["monthly_needed"]), _inr(plan["monthly_left"]), plan["goals"].size()])
+	_start_life(_name_or_default(), String(GameState.profile.get("branch", "Computer Science / IT")), true)
 
 
 # ================================================================ hub

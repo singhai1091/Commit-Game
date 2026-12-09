@@ -1,4 +1,4 @@
-# COMMIT — Godot project (prototype v0.7, tested on Godot 4.7.2)
+# COMMIT — Godot project (prototype v0.8, tested on Godot 4.7.2)
 
 Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 merge conflict, 3 delayed consequences.
 
@@ -6,7 +6,17 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
-## New in v0.7: daily life in Pune
+## New in v0.8: life planning at 21
+
+After the starting-point summary, two new screens come before the game starts:
+
+- **Career guide (`life.config`):** the jobs your degree and branch lead to (6 paths for CS/IT, 3 each for Mechanical, Civil, Electrical and ECE), with what the work is, skills to build, fresher pay and a 5-year estimate in lakhs per year. Pick a path and set your target package at 26 (`life.milestone`).
+- **5-year planning call (`life.review`):** a video call with Mrs. Rao. It shows your package, income tax under the FY 2026-27 new regime, provident fund and take-home pay; you set monthly expenses and pick goals (emergency fund, bike or car, parents' health fund, wedding, home down payment, course fund) with amounts and years, and an investing style (safe, balanced, growth). It works out the monthly SIP each goal needs and tells you if you can afford it. NRIs see their pay converted to rupees and the NRE, NRO and FCNR accounts explained.
+- `life.commit` saves the plan; an affordable plan gives a little Peace and Money at the start.
+- All figures live in `data/finance_india.json` with sources and the date researched (December 2026): PPF 7.1%, EPF 8.25%, SBI FD 6.25%, Nifty 50 about 11–12% over 20 years, tax slabs, fresher pay ranges, exchange rates. Update this file before each release.
+- Screenshots: `docs/images/v0.8/`. Test: `--shot=career:1:/tmp/c.png`, `--shot=plan:2:/tmp/p.png` (2 = NRI preset).
+
+## v0.7: daily life in Pune
 
 Title screen → **Live a week in Pune (daily life)**, then the counsellor or a quick-start character.
 

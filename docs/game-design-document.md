@@ -250,6 +250,12 @@ The game helps a 21-year-old engineer understand the choices ahead before making
 | Moving back to India | `life.checkout india` |
 | Money history and compounding | `life.log --money` |
 
+**Built so far (prototype v0.8)**
+
+- Steps 1 and 2 above are playable: the career guide (`life.config`, `life.milestone`) and the first 5-year planning call (`life.review`), right after setup.
+- The numbers come from a researched data file dated December 2026: PPF 7.1%, EPF 8.25%, a big-bank FD about 6.25%, the Nifty 50 about 11–12% a year over 20 years, FY 2026-27 new-regime tax slabs, fresher pay by branch and company type, and approximate exchange rates.
+- Still to build: the Money app (step 3), plan versus reality at later reviews (step 4), and local tax and investments for people working abroad.
+
 **Rules for money content**
 
 - Salary ranges, interest rates, tax and NRI rules change every year; they live in a data file that is researched and updated before each release, never hard-coded.

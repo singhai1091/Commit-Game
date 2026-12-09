@@ -1,0 +1,487 @@
+{
+ "as_of": "December 2026",
+ "note": "Researched December 2026. Rates, tax rules and pay ranges change every year: update this file before each release. Five-year pay figures are game estimates built from the fresher and senior ranges in the sources. Not financial advice.",
+ "sources": [
+  {
+   "what": "PPF 7.1%, NSC 7.7%, SSY 8.2% for Oct-Dec 2026",
+   "url": "https://www.angelone.in/news/personal-finance/finance-minister-announces-small-savings-interest-rates-for-october-december-2026-quarter"
+  },
+  {
+   "what": "EPF 8.25% for FY 2025-26",
+   "url": "https://www.angelone.in/news/personal-finance/government-approves-8-25-percent-epf-interest-rate-for-fy26-interest-credit-expected-this-month"
+  },
+  {
+   "what": "SBI FD 6.25% (1 to 2 years), 6.05% (5 to 10 years)",
+   "url": "https://www.paisabazaar.com/fixed-deposit/sbi-fd-rates/"
+  },
+  {
+   "what": "Nifty 50 TRI about 11-12% a year over 20 years",
+   "url": "https://www.businesstoday.in/mutual-funds/story/can-indian-equities-and-mutual-funds-still-create-long-term-wealth-for-investors-531157-2026-05-13"
+  },
+  {
+   "what": "New tax regime slabs FY 2026-27, Rs 75,000 standard deduction, no tax up to Rs 12 lakh",
+   "url": "https://www.tatacapital.com/blog/wealth-services/personal-income-tax-slabs/"
+  },
+  {
+   "what": "Fresher software pay by company type",
+   "url": "https://onjob.io/blog/fresher-software-jobs-salary-in-india-2026/"
+  },
+  {
+   "what": "Service vs product fresher pay",
+   "url": "https://velonx.in/blog/highest-paying-tech-careers-in-india-for-freshers-in-2026"
+  },
+  {
+   "what": "Core branches and PSU fresher pay",
+   "url": "https://jobrise.io/en/blog/non-it-freshers-top-10-careers/"
+  },
+  {
+   "what": "L&T and core fresher pay",
+   "url": "https://faceprep.in/article/core-branch-job-vs-ai-career-how-to-decide-2026/"
+  },
+  {
+   "what": "NRE, NRO and FCNR accounts and tax",
+   "url": "https://www.bookmyforex.com/blog/nro-vs-nre-vs-fcnr-vs-nri-account/"
+  },
+  {
+   "what": "SGD to INR about 73.9 (Oct 2026), with USD, EUR and GBP crosses",
+   "url": "https://www.xe.com/currencycharts/?from=SGD&to=INR"
+  },
+  {
+   "what": "USD to INR 2026 average about 94",
+   "url": "https://www.poundsterlinglive.com/data/currencies/usd-pairs/USDINR-exchange-rate/history/2026"
+  }
+ ],
+ "rates": {
+  "fd": 6.25,
+  "ppf": 7.1,
+  "epf": 8.25,
+  "nsc": 7.7,
+  "equity_long_run": 11.0
+ },
+ "mixes": {
+  "safe": {
+   "label": "Play it safe",
+   "detail": "Bank FD and PPF",
+   "rate": 6.7,
+   "risk": "Low risk, slow growth"
+  },
+  "balanced": {
+   "label": "Balanced",
+   "detail": "Half FD/PPF, half index fund",
+   "rate": 8.8,
+   "risk": "Some ups and downs"
+  },
+  "growth": {
+   "label": "Growth",
+   "detail": "Mostly index funds (SIP)",
+   "rate": 11.0,
+   "risk": "Can fall 20-30% in a bad year; needs 5+ years"
+  }
+ },
+ "tax_new_regime": {
+  "standard_deduction": 75000,
+  "rebate_limit": 1200000,
+  "cess": 0.04,
+  "slabs": [
+   [
+    400000,
+    0.0
+   ],
+   [
+    800000,
+    0.05
+   ],
+   [
+    1200000,
+    0.1
+   ],
+   [
+    1600000,
+    0.15
+   ],
+   [
+    2000000,
+    0.2
+   ],
+   [
+    2400000,
+    0.25
+   ],
+   [
+    999999999,
+    0.3
+   ]
+  ]
+ },
+ "epf": {
+  "basic_share_of_ctc": 0.4,
+  "employee_rate": 0.12
+ },
+ "nri_accounts": [
+  {
+   "name": "NRE",
+   "what": "Rupee account for money you earn abroad",
+   "tax": "Interest is tax-free in India",
+   "move": "Fully repatriable"
+  },
+  {
+   "name": "NRO",
+   "what": "Rupee account for income earned in India, like rent",
+   "tax": "Interest is taxed in India (about 30% TDS)",
+   "move": "Limited repatriation"
+  },
+  {
+   "name": "FCNR",
+   "what": "Fixed deposit kept in a foreign currency such as USD",
+   "tax": "Interest is tax-free in India",
+   "move": "Fully repatriable, no exchange-rate risk"
+  }
+ ],
+ "careers": {
+  "Computer Science / IT": [
+   {
+    "id": "services_dev",
+    "name": "Developer at an IT services company",
+    "does": "Builds and maintains software for client projects after a few months of company training.",
+    "skills": "One language well, SQL, communication",
+    "fresher": [
+     3.5,
+     5.0
+    ],
+    "five_year": [
+     7,
+     12
+    ],
+    "plus": "Easy to get in, big campus hiring, onsite chances",
+    "minus": "Slow pay growth unless you switch or specialise"
+   },
+   {
+    "id": "services_digital",
+    "name": "Specialist or digital role at a services company",
+    "does": "Cloud, data or AI work on client projects; selected through a harder test.",
+    "skills": "DSA, cloud basics, one framework",
+    "fresher": [
+     6.5,
+     9.0
+    ],
+    "five_year": [
+     12,
+     20
+    ],
+    "plus": "Better pay with the stability of a big company",
+    "minus": "Tough selection test"
+   },
+   {
+    "id": "product_sde",
+    "name": "Software engineer at a product company or startup",
+    "does": "Builds the company's own product, ships features to real users.",
+    "skills": "DSA, system design basics, projects on GitHub",
+    "fresher": [
+     8.0,
+     20.0
+    ],
+    "five_year": [
+     20,
+     45
+    ],
+    "plus": "Fastest pay growth, strong learning",
+    "minus": "Hard interviews; startups can shut down"
+   },
+   {
+    "id": "ai_ml",
+    "name": "AI / ML engineer",
+    "does": "Builds models and AI features, works with data.",
+    "skills": "Python, maths, ML libraries, data handling",
+    "fresher": [
+     5.0,
+     9.0
+    ],
+    "five_year": [
+     15,
+     35
+    ],
+    "plus": "High demand in 2026",
+    "minus": "Field changes very fast; constant learning"
+   },
+   {
+    "id": "qa",
+    "name": "QA / test engineer",
+    "does": "Tests software, writes automated tests, catches bugs before release.",
+    "skills": "Testing tools, scripting, attention to detail",
+    "fresher": [
+     3.5,
+     6.0
+    ],
+    "five_year": [
+     7,
+     14
+    ],
+    "plus": "Easier entry, path into automation and DevOps",
+    "minus": "Lower ceiling unless you move to automation"
+   },
+   {
+    "id": "ba_po",
+    "name": "Business analyst / product owner track",
+    "does": "Turns what users need into clear requirements for the team.",
+    "skills": "Communication, documentation, domain knowledge, SQL",
+    "fresher": [
+     4.0,
+     8.0
+    ],
+    "five_year": [
+     10,
+     22
+    ],
+    "plus": "Path to product management",
+    "minus": "Often needs a few years as an engineer or an MBA"
+   }
+  ],
+  "Mechanical": [
+   {
+    "id": "core_mech",
+    "name": "Graduate engineer trainee in manufacturing",
+    "does": "Works on a plant floor or design office: production, quality, maintenance.",
+    "skills": "CAD, production basics, safety",
+    "fresher": [
+     3.2,
+     6.6
+    ],
+    "five_year": [
+     7,
+     12
+    ],
+    "plus": "Real engineering, stable industries",
+    "minus": "Lower starting pay, factory locations"
+   },
+   {
+    "id": "psu_mech",
+    "name": "PSU engineer through GATE",
+    "does": "Engineer at a public sector company such as BHEL or ONGC.",
+    "skills": "Strong GATE score",
+    "fresher": [
+     8.0,
+     12.0
+    ],
+    "five_year": [
+     12,
+     18
+    ],
+    "plus": "Job security, pension, work-life balance",
+    "minus": "Very competitive exam, transfers"
+   },
+   {
+    "id": "mech_to_sw",
+    "name": "Switch to software",
+    "does": "Learns coding and joins IT after college or after a core job.",
+    "skills": "Coding, DSA, projects",
+    "fresher": [
+     6.0,
+     10.0
+    ],
+    "five_year": [
+     12,
+     30
+    ],
+    "plus": "Higher pay ceiling",
+    "minus": "Six to twelve months of extra learning"
+   }
+  ],
+  "Civil": [
+   {
+    "id": "site_civil",
+    "name": "Site engineer in construction",
+    "does": "Runs work on a construction site: quality, labour, schedules.",
+    "skills": "AutoCAD, estimation, site management",
+    "fresher": [
+     4.0,
+     6.6
+    ],
+    "five_year": [
+     8,
+     14
+    ],
+    "plus": "India is building fast",
+    "minus": "Long hours outdoors, project-based moves"
+   },
+   {
+    "id": "psu_civil",
+    "name": "Government or PSU civil engineer",
+    "does": "Roads, railways and public buildings for a government body.",
+    "skills": "GATE or state exams",
+    "fresher": [
+     8.0,
+     13.0
+    ],
+    "five_year": [
+     12,
+     18
+    ],
+    "plus": "Security and respect",
+    "minus": "Competitive exams, slower growth"
+   },
+   {
+    "id": "civil_to_sw",
+    "name": "Switch to software",
+    "does": "Learns coding and joins IT.",
+    "skills": "Coding, DSA, projects",
+    "fresher": [
+     6.0,
+     10.0
+    ],
+    "five_year": [
+     12,
+     30
+    ],
+    "plus": "Higher pay ceiling",
+    "minus": "Extra learning time"
+   }
+  ],
+  "Electrical": [
+   {
+    "id": "power_psu",
+    "name": "Power sector or PSU engineer",
+    "does": "Power plants and grids at companies such as NTPC and Power Grid.",
+    "skills": "Power systems, GATE",
+    "fresher": [
+     8.0,
+     12.0
+    ],
+    "five_year": [
+     12,
+     18
+    ],
+    "plus": "Security, strong fit for EE",
+    "minus": "Competitive exams, remote postings"
+   },
+   {
+    "id": "core_ee",
+    "name": "Core electrical engineer",
+    "does": "Design, installation and testing of electrical systems.",
+    "skills": "Circuits, PLCs, safety",
+    "fresher": [
+     3.5,
+     5.0
+    ],
+    "five_year": [
+     7,
+     12
+    ],
+    "plus": "Steady demand",
+    "minus": "Modest pay at the start"
+   },
+   {
+    "id": "embedded_ee",
+    "name": "Embedded systems engineer",
+    "does": "Writes software for devices: cars, appliances, sensors.",
+    "skills": "C, microcontrollers, electronics",
+    "fresher": [
+     4.0,
+     7.0
+    ],
+    "five_year": [
+     10,
+     20
+    ],
+    "plus": "Mix of hardware and software",
+    "minus": "Niche companies, fewer cities"
+   }
+  ],
+  "Electronics (ECE)": [
+   {
+    "id": "vlsi",
+    "name": "VLSI / chip design engineer",
+    "does": "Designs and verifies chips at semiconductor companies.",
+    "skills": "Digital design, Verilog, a master's helps",
+    "fresher": [
+     7.0,
+     15.0
+    ],
+    "five_year": [
+     18,
+     35
+    ],
+    "plus": "India's chip industry is growing",
+    "minus": "Few openings for freshers without strong skills"
+   },
+   {
+    "id": "embedded_ece",
+    "name": "Embedded systems engineer",
+    "does": "Software for devices: cars, appliances, sensors.",
+    "skills": "C, microcontrollers",
+    "fresher": [
+     4.0,
+     7.0
+    ],
+    "five_year": [
+     10,
+     20
+    ],
+    "plus": "Mix of hardware and software",
+    "minus": "Niche companies"
+   },
+   {
+    "id": "ece_to_sw",
+    "name": "Software developer",
+    "does": "Joins IT like a CS graduate.",
+    "skills": "Coding, DSA",
+    "fresher": [
+     4.0,
+     9.0
+    ],
+    "five_year": [
+     10,
+     30
+    ],
+    "plus": "Most openings",
+    "minus": "Competes with CS graduates"
+   }
+  ]
+ },
+ "goals": [
+  {
+   "id": "emergency",
+   "label": "Emergency fund (6 months of expenses)",
+   "default_years": 1,
+   "auto": "emergency"
+  },
+  {
+   "id": "bike",
+   "label": "Bike or first car down payment",
+   "default_amount": 150000,
+   "default_years": 2
+  },
+  {
+   "id": "parents",
+   "label": "Parents' health fund",
+   "default_amount": 300000,
+   "default_years": 3
+  },
+  {
+   "id": "wedding",
+   "label": "Wedding savings",
+   "default_amount": 800000,
+   "default_years": 5
+  },
+  {
+   "id": "home",
+   "label": "Home down payment (20% of a flat)",
+   "default_amount": 1500000,
+   "default_years": 5
+  },
+  {
+   "id": "upskill",
+   "label": "Course or master's fund",
+   "default_amount": 400000,
+   "default_years": 3
+  }
+ ],
+ "fx_to_inr": {
+  "INR": 1,
+  "USD": 94,
+  "SGD": 74,
+  "AED": 25.6,
+  "EUR": 106,
+  "GBP": 126,
+  "_note": "Approximate rupees per unit, late 2026 (Oct 2026 SGD/INR about 73.9; 2026 USD/INR average about 94). Update before release."
+ }
+}

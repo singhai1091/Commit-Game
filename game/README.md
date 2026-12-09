@@ -1,4 +1,4 @@
-# COMMIT — Godot project (prototype v0.8, tested on Godot 4.7.2)
+# COMMIT — Godot project (prototype v0.9, tested on Godot 4.7.2)
 
 Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 merge conflict, 3 delayed consequences.
 
@@ -6,7 +6,12 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
-## New in v0.8: life planning at 21
+## New in v0.9: sounds, music jingles and a Windows build
+
+- Every button clicks; checkboxes toggle with a sound; short CC0 music jingles play on the title, when you commit your 5-year plan, at the end of a week in Pune, when you finish Level 1 and when you die. Sounds come from Kenney's Interface Sounds and Music Jingles (via the mirror at github.com/ETdoFresh/kenney.nl); see `assets/CREDITS.md`. `scripts/sfx.gd` is autoloaded as `Sfx`.
+- **Windows build:** `export_presets.cfg` has a "Windows Desktop" preset that makes a single `COMMIT.exe`. Export with the Godot 4.7.2 export templates installed: `godot --headless --path game --export-release "Windows Desktop" ../build/COMMIT.exe`. The `build/` folder is not committed.
+
+## v0.8: life planning at 21
 
 After the starting-point summary, two new screens come before the game starts:
 

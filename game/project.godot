@@ -9,6 +9,8 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
+Sfx="*res://scripts/sfx.gd"
+
 GameState="*res://scripts/game_state.gd"
 EventManager="*res://scripts/event_manager.gd"
 

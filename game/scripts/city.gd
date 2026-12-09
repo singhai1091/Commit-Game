@@ -921,6 +921,7 @@ func _late_night() -> void:
 
 func _week_summary() -> void:
 	busy = true
+	Sfx.jingle("week_done")
 	play_sfx("week")
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()

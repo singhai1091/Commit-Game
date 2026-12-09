@@ -427,6 +427,7 @@ func _game_chrome(visible_: bool) -> void:
 # ================================================================ title and profile
 
 func _show_title() -> void:
+	Sfx.jingle("title")
 	_clear(stage)
 	_game_chrome(false)
 	scene_view.set_scene("home", 1.0)
@@ -1344,6 +1345,7 @@ func _plan_refresh() -> void:
 
 
 func _on_plan_done() -> void:
+	Sfx.jingle("plan")
 	plan["expenses"] = plan_expense.value
 	GameState.flags["plan"] = plan.duplicate(true)
 	# a plan you can afford gives peace of mind; an impossible one adds a little pressure
@@ -1804,6 +1806,7 @@ func _finish_year(push: bool) -> void:
 
 
 func _show_death(reason: String) -> void:
+	Sfx.jingle("death")
 	_clear(stage)
 	_refresh_hud()
 	scene_view.set_scene(scene_view.scene_name, 0.0)

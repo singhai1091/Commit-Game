@@ -994,6 +994,7 @@ func _restart() -> void:
 
 
 func on_goal() -> void:
+	Sfx.jingle("level_done")
 	if goal_done or dead_state:
 		return
 	goal_done = true
@@ -1047,6 +1048,7 @@ func _clear_overlay() -> void:
 
 
 func _die(reason: String) -> void:
+	Sfx.jingle("death")
 	if dead_state:
 		return
 	dead_state = true

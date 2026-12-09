@@ -1,6 +1,6 @@
 # COMMIT: An Engineer's Life — Game Design Document
 
-Dec 9, 2026 · Ankit Singhai · Draft v0.5
+Dec 9, 2026 · Ankit Singhai · Draft v0.6
 
 Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
@@ -260,6 +260,32 @@ The game helps a 21-year-old engineer understand the choices ahead before making
 
 - Salary ranges, interest rates, tax and NRI rules change every year; they live in a data file that is researched and updated before each release, never hard-coded.
 - Every money screen says the numbers are illustrative and the game is not financial advice.
+
+## Questions in the world
+
+Instead of a long form before the game, the big setup questions are asked by people in the city as you walk around. Each answer is saved to your profile, changes your meters straight away, and opens or closes later events. Story mode keeps the full form for players who prefer it.
+
+| Who asks | Where | What it decides |
+| --- | --- | --- |
+| Mr. Deshmukh, PG owner | At your PG | Shared room, single room or a flat near the office: rent, money, peace |
+| Ms. Kapoor, HR | At TechNova IT Park | Degree and branch, then the job offer: services, product or business analyst track |
+| Papa | Phone call while you walk | Money sent home, parents depending on you, their health insurance |
+| Rohan | Chai stall | Master's, MBA or keep working |
+| Bank kiosk | Near the chai stall | SIP, savings, a phone on EMI, health insurance |
+| Meera | Office or restaurant | Single, relationship, or parents looking for a match |
+| Mrs. Rao | Outside Spice Route | Your 5-year goal: promotion, a home, going abroad, or staying close to family |
+
+- A "!" floats over anyone with a question for you, and a "Today" list shows what's pending.
+- Some questions wait for others: the job offer comes after you tell HR what you studied.
+- The questions live in a data file (`data/encounters.json`), so new ones can be added without code.
+
+## What makes it fun
+
+- **Mini-games at places:** football at the box turf (built), cricket nets, office bug squash, a chai-stall rush, cooking.
+- **Friends who remember you:** friendship hearts, invites, and lines that refer back to what you did.
+- **Surprises:** monsoon rain, Ganpati procession, a stray dog to adopt, the boss calling at night, traffic jams.
+- **Unlock and collect:** Pune stamps for every place, achievements, a bike then a car, a better room or flat.
+- **Your answers come back:** the choices you made in the questions above return as consequences weeks later.
 
 ## Daily life
 

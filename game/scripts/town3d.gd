@@ -41,6 +41,11 @@ var auto := false
 var shot := ""
 var shot_path := ""
 var plate: Node3D
+var encounters: Array = []
+var markers := {}
+var goals_label: Label
+var scene_time := 0.0
+var current_enc := {}
 var auto_t := 0.0
 
 
@@ -59,7 +64,13 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_people()
 	_spawn_cars()
+	_atm(Vector3(-10.5, 0, -10.0))
+	var f := FileAccess.open("res://data/encounters.json", FileAccess.READ)
+	encounters = JSON.parse_string(f.get_as_text())
+	if not GameState.flags.has("answered"):
+		GameState.flags["answered"] = []
 	_build_ui()
+	_refresh_markers()
 	_toast("WASD walk · Shift run · mouse or Q/E turn · E talk · Esc frees the mouse", 6.0)
 	if shot != "":
 		_take_shot.call_deferred()
@@ -508,6 +519,9 @@ func _spawn_people() -> void:
 		{"id": "rohan", "name": "Rohan", "skin": "skin_adventurer.png", "pos": Vector3(-41, 0.15, 26), "face": PI / 2.0},
 		{"id": "meera", "name": "Meera", "skin": "skin_woman.png", "pos": Vector3(23, 0.3, 19.5), "face": 0.0},
 		{"id": "waiter", "name": "Waiter", "skin": "skin_man.png", "pos": Vector3(20, 0.1, -16), "face": 0.0},
+		{"id": "landlord", "name": "Mr. Deshmukh (PG owner)", "skin": "skin_manAlternative.png", "pos": Vector3(-21.5, 0.3, -16.0), "face": 0.0},
+		{"id": "hr", "name": "Ms. Kapoor (HR)", "skin": "skin_womanAlternative.png", "pos": Vector3(29.5, 0.3, 19.6), "face": PI},
+		{"id": "rao", "name": "Mrs. Rao (counsellor)", "skin": "skin_woman.png", "pos": Vector3(16.5, 0.3, -9.0), "face": 0.0},
 		{"id": "walker1", "name": "", "skin": "skin_womanAlternative.png", "pos": Vector3(-40, 0.3, 4.0), "walk": Vector3(1, 0, 0)},
 		{"id": "walker2", "name": "", "skin": "skin_man.png", "pos": Vector3(30, 0.3, -4.0), "walk": Vector3(-1, 0, 0)},
 		{"id": "walker3", "name": "", "skin": "skin_woman.png", "pos": Vector3(4.0, 0.3, 40), "walk": Vector3(0, 0, -1)},
@@ -528,6 +542,7 @@ func _spawn_people() -> void:
 			ch.add_child(l)
 			interactables.append({"id": p["id"], "node": ch, "label": p["name"], "radius": 2.2, "kind": "npc"})
 		ch.set_meta("walk", p.get("walk", Vector3.ZERO))
+		ch.set_meta("id", p["id"])
 		npcs.append(ch)
 		if p["id"] == "rohan":
 			keeper = ch
@@ -550,6 +565,139 @@ func _spawn_cars() -> void:
 				c += 1
 
 
+
+# ================================================================ questions in the world (encounters)
+
+func _atm(o: Vector3) -> void:
+	_box(Vector3(1.4, 2.4, 1.0), o + Vector3(0, 1.2, 0), "1f4f7a")
+	_box(Vector3(1.0, 0.7, 0.06), o + Vector3(0, 1.6, 0.53), "7ee0a1", false)
+	_sign("Bank ATM", o + Vector3(0, 2.9, 0.4), 0.0, "79c0ff", 120)
+	interactables.append({"id": "atm", "pos": o + Vector3(0, 0, 1.2), "label": "Bank ATM", "radius": 2.4, "kind": "door"})
+
+
+func _answered() -> Array:
+	return GameState.flags["answered"]
+
+
+func _pending_for(who: String) -> Dictionary:
+	var best := {}
+	for e in encounters:
+		var ed: Dictionary = e
+		if String(ed["who"]) != who or _answered().has(ed["id"]):
+			continue
+		var ok := true
+		for req in ed.get("requires", []):
+			if not _answered().has(req):
+				ok = false
+		if ok and (best.is_empty() or int(ed["order"]) < int(best["order"])):
+			best = ed
+	return best
+
+
+func _refresh_markers() -> void:
+	for n in npcs:
+		var id := String(n.get_meta("id", ""))
+		var has := not _pending_for(id).is_empty()
+		if has and not markers.has(id):
+			var m := Label3D.new()
+			m.text = "!"
+			m.font_size = 220
+			m.pixel_size = 0.006
+			m.outline_size = 30
+			m.modulate = Color("f2a65a")
+			m.outline_modulate = Color("1b2233")
+			m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			m.position = Vector3(0, 2.9, 0)
+			n.add_child(m)
+			markers[id] = m
+		elif not has and markers.has(id):
+			(markers[id] as Node).queue_free()
+			markers.erase(id)
+	if not _pending_for("atm").is_empty() and not markers.has("atm"):
+		var am := Label3D.new()
+		am.text = "!"
+		am.font_size = 220
+		am.pixel_size = 0.006
+		am.outline_size = 30
+		am.modulate = Color("f2a65a")
+		am.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		am.position = Vector3(-10.5, 3.9, -10.0)
+		add_child(am)
+		markers["atm"] = am
+	elif _pending_for("atm").is_empty() and markers.has("atm"):
+		(markers["atm"] as Node).queue_free()
+		markers.erase("atm")
+	_refresh_goals()
+
+
+func _refresh_goals() -> void:
+	if goals_label == null:
+		return
+	var lines: Array = []
+	var shown := 0
+	var all_done := true
+	for e in encounters:
+		var ed: Dictionary = e
+		if _answered().has(ed["id"]):
+			continue
+		all_done = false
+		var ok := true
+		for req in ed.get("requires", []):
+			if not _answered().has(req):
+				ok = false
+		if ok and shown < 4:
+			lines.append("•  " + String(ed["goal"]))
+			shown += 1
+	var done := _answered().size()
+	goals_label.text = "TODAY  (%d/%d)\n%s" % [done, encounters.size(), "\n".join(PackedStringArray(lines)) if not all_done else "•  You're all set up in Pune! Explore, play, eat."]
+	goals_label.reset_size()
+	goals_label.position = Vector2(1280 - goals_label.size.x - 20, 16)
+
+
+func _encounter(e: Dictionary) -> void:
+	current_enc = e
+	var opts: Array = []
+	for o in e["options"]:
+		var od: Dictionary = o
+		var eff := ""
+		var effects: Dictionary = od.get("effects", {})
+		for key in ["money", "career", "family", "health", "peace"]:
+			if effects.has(key) and int(effects[key]) != 0:
+				eff += "  %s%s" % [String(key).capitalize(), "↑" if int(effects[key]) > 0 else "↓"]
+		opts.append([String(od["label"]) + eff, _answer.bind(e, od)])
+	_open(String(e["title"]), String(e["text"]), opts)
+
+
+func _answer(e: Dictionary, o: Dictionary) -> void:
+	var prof: Dictionary = o.get("profile", {})
+	for k in prof:
+		GameState.profile[k] = prof[k]
+	var parts := GameState.apply_effects(o.get("effects", {}))
+	for fl in o.get("flags", []):
+		GameState.flags[fl] = true
+	_answered().append(e["id"])
+	GameState.commit(String(o["label"]).to_lower())
+	_close()
+	_toast("%s   (%s)" % [String(o.get("reply", "")), ", ".join(PackedStringArray(parts))], 5.0)
+	current_enc = {}
+	_refresh_hud()
+	_refresh_markers()
+	if auto:
+		print("  ANSWER %s -> %s %s" % [e["id"], o["label"], parts])
+	if _answered().size() == encounters.size():
+		_toast("Your life in Pune is set up! Every answer you gave will come back later. Now explore.", 6.0)
+
+
+func _check_phone(delta: float) -> void:
+	scene_time += delta
+	if dialog.visible:
+		return
+	var e := _pending_for("phone")
+	if not e.is_empty() and scene_time > float(e.get("after_seconds", 30)) * (0.05 if auto else 1.0):
+		_toast("Phone ringing...", 1.5)
+		_encounter(e)
+
+
 # ================================================================ UI
 
 func _build_ui() -> void:
@@ -564,6 +712,9 @@ func _build_ui() -> void:
 	hud.position = Vector2(20, 16)
 	_panel_style(hud, "0f1420", "2b3653")
 	ui.add_child(hud)
+	goals_label = _label("", 15, "e8ecf4", true)
+	_panel_style(goals_label, "0f1420", "f2a65a")
+	ui.add_child(goals_label)
 	prompt = _label("", 18, "0b0f19", true)
 	_panel_style(prompt, "f2d58a", "f2d58a")
 	prompt.visible = false
@@ -658,6 +809,9 @@ func _open(title: String, text: String, opts: Array) -> void:
 	dialog.size.y = 110 + opts.size() * 38
 	dialog.position.y = 790 - dialog.size.y
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if auto:
+		var pick := randi() % dialog_calls.size()
+		(func(): if dialog.visible and pick < dialog_calls.size(): (dialog_calls[pick] as Callable).call()).call_deferred()
 
 
 func _close() -> void:
@@ -670,6 +824,10 @@ func _interact() -> void:
 	if near.is_empty():
 		return
 	var id := String(near["id"])
+	var pend := _pending_for(id)
+	if not pend.is_empty():
+		_encounter(pend)
+		return
 	match id:
 		"raju":
 			_open("Raju · chai wala", "Arre, saheb! Cutting chai? Fresh adrak, just boiled.", [
@@ -705,6 +863,14 @@ func _interact() -> void:
 					_serve()
 					_close()],
 				["Only looking", _close]])
+		"landlord":
+			_toast("Mr. Deshmukh: \"Rent on the 5th, beta. And no cooking after 11!\"")
+		"hr":
+			_toast("Ms. Kapoor: \"Your ID card will be ready on Monday.\"")
+		"rao":
+			_toast("Mrs. Rao: \"Remember: increase your SIP every time you get a raise.\"")
+		"atm":
+			_toast("Balance checked. Payday is the 1st.")
 		"restaurant":
 			_toast("Walk in through the door. The waiter is near the kitchen.")
 		"home":
@@ -790,9 +956,19 @@ func _physics_process(delta: float) -> void:
 		_animate(player_body, 0.0, 0.0)
 	_update_world(delta)
 	_update_near()
+	_check_phone(delta)
+	for k in markers:
+		(markers[k] as Node3D).position.y = (3.9 if k == "atm" else 2.9) + sin(scene_time * 3.0) * 0.12
 	if auto:
 		auto_t += delta
+		if fmod(auto_t, 0.5) < delta and not dialog.visible:
+			for who in ["landlord", "hr", "rohan", "atm", "meera", "rao"]:
+				var pe := _pending_for(who)
+				if not pe.is_empty():
+					_encounter(pe)
+					break
 		if auto_t > 8.0:
+			print("ANSWERED %d/%d · meters %s · profile rent %s branch %s salary %s" % [_answered().size(), encounters.size(), GameState.meters, GameState.profile.get("rent"), GameState.profile.get("branch"), GameState.profile.get("salary")])
 			print("== 3D AUTORUN OK == walked to %s, cars %d, people %d, ball at %s" % [player.position.round(), cars.size(), npcs.size(), ball.position.round()])
 			get_tree().quit()
 
@@ -869,6 +1045,10 @@ func _update_near() -> void:
 
 func _take_shot() -> void:
 	match shot:
+		"landlord":
+			player.position = Vector3(-21.5, 0.3, -12.5)
+			cam_yaw = 0.0
+			cam_pitch = -0.25
 		"street":
 			player.position = Vector3(-3.6, 0.3, 14)
 			cam_yaw = -PI / 4.0
@@ -895,6 +1075,14 @@ func _take_shot() -> void:
 			cam_pitch = -0.05
 	for i in 40:
 		await get_tree().process_frame
+	if shot == "landlord":
+		player.position = Vector3(-21.5, 0.3, -14.4)
+		cam_yaw = 0.0
+		cam_pitch = -0.25
+		for i in 30:
+			await get_tree().process_frame
+		_update_near()
+		_interact()
 	if shot == "chai_talk":
 		player.position = Vector3(-14, 0.3, -12.5)
 		_update_near()

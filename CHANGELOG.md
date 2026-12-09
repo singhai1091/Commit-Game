@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.2-preview | (next commit) |
 | v2.1-preview | a8180b6 |
 | v2.0-preview | 20001c5 |
 | v1.0 | fa5549b |
@@ -23,6 +24,13 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.2-preview — questions asked in the city (9 Dec 2026)
+- No more long form before you play: "Start my life in Pune" asks only your name and look, then you step off the bus.
+- People in the 3D city ask the big questions as you walk: the PG owner (room and rent), HR (degree, then the job offer), Papa on the phone (money for home), Rohan (master's or MBA), the bank kiosk (SIP, insurance, EMI), Meera (relationship), Mrs. Rao (5-year goal).
+- Each answer updates your profile and meters straight away and sets flags for later events.
+- "!" markers over people with questions; a "Today" list shows what's pending.
+- Questions are in `data/encounters.json`. Story mode keeps the full setup form.
 
 ## v2.1-preview — colourful KayKit city, better renderer (9 Dec 2026)
 - The 3D city is rebuilt from KayKit City Builder Bits (CC0, free from GitHub): colourful buildings with windows, shopfronts and awnings, water towers, proper road tiles with lane markings and zebra crossings, traffic lights, street lights, hydrants, bushes.

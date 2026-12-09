@@ -520,6 +520,15 @@ func _setup_start(p: Panel) -> void:
 	name_edit.add_theme_stylebox_override("normal", _box(C_CARD, 10, C_BORDER, 1))
 	name_edit.text_changed.connect(func(t): player_name_input = t)
 	_place(name_edit, p, Vector2(580, 124), Vector2(420, 50))
+	if mode == "adventure":
+		_place(_wrap(_lbl("You've just got off the bus in Pune with one suitcase. Your landlord, your new office, your friends and your family will ask the big questions as you go, and your answers shape your life.", 16, C_MUTED), 960), p, Vector2(36, 290), Vector2(960, 60))
+		var go := _big_button("Step off the bus  →")
+		go.pressed.connect(_quick_start)
+		_place(go, p, Vector2(36, 380), Vector2(300, 60))
+		name_edit.grab_focus.call_deferred()
+		if _maybe_shot("setup_start"):
+			return
+		return
 	_place(_lbl("Quick start: play a ready-made engineer", 18, C_TEXT, "bold"), p, Vector2(36, 280), Vector2(700, 26))
 	for i in presets.size():
 		var pr: Dictionary = presets[i]
@@ -546,6 +555,14 @@ func _setup_start(p: Panel) -> void:
 		_make_it_me.call_deferred()
 	elif autoplay:
 		_pick_preset.call_deferred(randi() % presets.size())
+
+
+## Adventure: only name and look up front; the city asks the rest.
+func _quick_start() -> void:
+	GameState.profile = _defaults()
+	GameState.profile["city_now"] = "Pune"
+	GameState.profile["salary"] = 0
+	_start_life(_name_or_default(), "Computer Science / IT")
 
 
 func _make_it_me() -> void:

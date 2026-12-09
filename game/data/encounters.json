@@ -1,0 +1,93 @@
+[
+ {
+  "id": "landlord_room", "who": "landlord", "order": 1,
+  "title": "Mr. Deshmukh · PG owner",
+  "text": "Welcome to Pune, beta! Rooms are getting booked fast. Which one do you want?",
+  "goal": "Talk to Mr. Deshmukh at your PG",
+  "options": [
+   {"label": "Shared room, 3 people · ₹6,000/month", "profile": {"rent": 6000, "living": 9000}, "effects": {"money": 6, "peace": -4}, "flags": ["shared_room"], "reply": "Good choice for saving. Roommates snore, but they also share Maggi."},
+   {"label": "Single room · ₹12,000/month", "profile": {"rent": 12000, "living": 9000}, "effects": {"money": -2, "peace": 4}, "flags": ["single_room"], "reply": "Peace and quiet. Your bank account will feel it."},
+   {"label": "1BHK flat near the office · ₹18,000/month", "profile": {"rent": 18000, "living": 11000}, "effects": {"money": -8, "health": 3, "peace": 3}, "flags": ["near_office"], "reply": "Five minutes to work! More sleep, less savings."}
+  ]
+ },
+ {
+  "id": "hr_degree", "who": "hr", "order": 2,
+  "title": "Ms. Kapoor · HR, TechNova",
+  "text": "Hi! Joining paperwork first. What did you study?",
+  "goal": "Meet Ms. Kapoor (HR) at TechNova IT Park",
+  "options": [
+   {"label": "B.Tech, Computer Science / IT", "profile": {"degree": "B.Tech", "branch": "Computer Science / IT"}, "effects": {"career": 4}, "reply": "Great, we have three project openings for you."},
+   {"label": "B.E., Mechanical", "profile": {"degree": "B.E.", "branch": "Mechanical"}, "effects": {"career": 1}, "flags": ["non_cs"], "reply": "Mechanical! You'll need to learn coding on the job. Many of our best people did."},
+   {"label": "B.Tech, Electronics (ECE)", "profile": {"degree": "B.Tech", "branch": "Electronics (ECE)"}, "effects": {"career": 2}, "reply": "ECE folks do well in our embedded team."},
+   {"label": "B.E., Civil", "profile": {"degree": "B.E.", "branch": "Civil"}, "effects": {"career": 1}, "flags": ["non_cs"], "reply": "Civil to IT, a classic switch. Training starts Monday."}
+  ]
+ },
+ {
+  "id": "hr_offer", "who": "hr", "order": 3, "requires": ["hr_degree"],
+  "title": "Ms. Kapoor · HR, TechNova",
+  "text": "Now the offer. We have two roles. Which one do you sign?",
+  "goal": "Sign your job offer with Ms. Kapoor",
+  "options": [
+   {"label": "Developer, client projects · ₹4.2 LPA, very stable", "profile": {"company_type": "Service", "role": "Developer", "salary": 35000}, "effects": {"money": 4, "peace": 4, "career": 2}, "flags": ["employed", "service_company"], "reply": "Welcome aboard! Training batch starts Monday."},
+   {"label": "Product team · ₹9 LPA, but a tough 6-month probation", "profile": {"company_type": "Product", "role": "Developer", "salary": 75000}, "effects": {"money": 8, "career": 6, "peace": -6, "health": -2}, "flags": ["employed", "product_company"], "reply": "Bold! The product team works hard. Don't burn out."},
+   {"label": "Business analyst track · ₹5 LPA, more people, less code", "profile": {"company_type": "Service", "role": "Business analyst", "salary": 42000}, "effects": {"money": 4, "career": 3, "peace": 2}, "flags": ["employed", "ba_track"], "reply": "Good fit if you like talking to clients."}
+  ]
+ },
+ {
+  "id": "papa_call", "who": "phone", "order": 4, "after_seconds": 45,
+  "title": "Papa · phone call",
+  "text": "Beta, reached Pune safely? Amma made laddoos and sent them with the bus driver. Listen... money is a bit tight at home since my retirement.",
+  "goal": "Answer Papa's call",
+  "options": [
+   {"label": "I'll send ₹5,000 home every month", "profile": {"sent_home": 5000, "parents_depend": true}, "effects": {"family": 8, "money": -5}, "flags": ["parents_depend"], "reply": "Papa goes quiet, then: \"You've grown up, beta.\""},
+   {"label": "Let me settle first, I'll help in a few months", "profile": {"sent_home": 0}, "effects": {"family": -3, "peace": -2}, "reply": "\"Haan, haan, no problem.\" You can hear he's trying to sound fine."},
+   {"label": "Papa, let's get you both health insurance first", "profile": {"parents_depend": true}, "effects": {"family": 6, "money": -3, "peace": 3}, "flags": ["parents_insured"], "reply": "\"Insurance? Arre, we're fine.\" But he says yes."}
+  ]
+ },
+ {
+  "id": "rohan_studies", "who": "rohan", "order": 5,
+  "title": "Rohan · college friend",
+  "text": "Bhai, half our batch is writing GRE and CAT. Are you doing a master's or MBA, or just working?",
+  "goal": "Catch up with Rohan",
+  "options": [
+   {"label": "Work for 2-3 years first, then decide", "profile": {"higher_studies": "None"}, "effects": {"money": 3, "peace": 2}, "reply": "Smart. Earn, learn, then jump."},
+   {"label": "Start preparing for a master's abroad", "profile": {"higher_studies": "Master's"}, "effects": {"career": 4, "peace": -4, "money": -3}, "flags": ["masters_prep"], "reply": "US or Germany? Let's study together on weekends!"},
+   {"label": "CAT prep for an MBA", "profile": {"higher_studies": "MBA"}, "effects": {"career": 3, "peace": -3}, "flags": ["mba_prep"], "reply": "IIM or bust! Coaching classes are ₹60k though."}
+  ]
+ },
+ {
+  "id": "bank_money", "who": "atm", "order": 6,
+  "title": "Bank kiosk · first salary",
+  "text": "Your first salary has arrived! The bank screen suggests what to do with it.",
+  "goal": "Visit the bank kiosk near the chai stall",
+  "options": [
+   {"label": "Start a ₹3,000/month index fund SIP", "profile": {"sip": 3000}, "effects": {"money": 4, "peace": 3}, "flags": ["sip_started"], "reply": "SIP started. Future you says thank you."},
+   {"label": "Keep it in savings for now", "profile": {"savings": 30000}, "effects": {"money": 1}, "reply": "Safe, but money in savings grows slowly."},
+   {"label": "New phone on EMI · ₹4,000/month", "profile": {"emi_personal": 4000}, "effects": {"money": -6, "peace": 4}, "flags": ["phone_emi"], "reply": "Shiny new phone. Twelve EMIs to go."},
+   {"label": "Buy health insurance · ₹800/month", "profile": {"health_insurance": true}, "effects": {"money": -2, "peace": 4, "health": 1}, "flags": ["insured"], "reply": "Covered. One less worry."}
+  ]
+ },
+ {
+  "id": "meera_life", "who": "meera", "order": 7, "requires": ["hr_offer"],
+  "title": "Meera · teammate",
+  "text": "Team dinner gossip time! Are you single, or is someone waiting for your calls every night?",
+  "goal": "Have a chat with Meera from your team",
+  "options": [
+   {"label": "Single, focusing on work", "profile": {"marital": "Single"}, "effects": {"career": 2}, "reply": "Ha, same. Our team is married to Jira."},
+   {"label": "In a relationship, long distance", "profile": {"marital": "Engaged", "partner_works": true}, "effects": {"family": 4, "peace": -2}, "flags": ["relationship"], "reply": "Aww! Long-distance is tough. Video calls at midnight?"},
+   {"label": "My parents are looking for a match...", "profile": {"marital": "Single"}, "effects": {"family": 3, "peace": -3}, "flags": ["arranged_search"], "reply": "Oh no, the biodata phase! Good luck."}
+  ]
+ },
+ {
+  "id": "rao_goals", "who": "rao", "order": 8, "requires": ["hr_offer"],
+  "title": "Mrs. Rao · career counsellor",
+  "text": "There you are! Five years from now, what matters most to you?",
+  "goal": "Meet Mrs. Rao outside Spice Route for your 5-year plan",
+  "options": [
+   {"label": "Double my salary and get promoted", "profile": {"target_salary": 90000, "risk": "Take risks"}, "effects": {"career": 4, "peace": -2}, "flags": ["goal_career"], "reply": "Then learn one skill deeply every year, and switch jobs smartly."},
+   {"label": "Save for a home down payment", "profile": {"home_by_age": 28, "risk": "Balanced"}, "effects": {"money": 4}, "flags": ["goal_home"], "reply": "About ₹15 lakh in 5 years: a ₹19,000 monthly SIP. Start small, increase every year."},
+   {"label": "Go abroad for work", "profile": {"settle": "Move abroad", "risk": "Balanced"}, "effects": {"career": 3, "family": -2}, "flags": ["goal_abroad"], "reply": "Then say yes to onsite chances, and learn about NRI accounts early."},
+   {"label": "Take care of my parents and stay close to home", "profile": {"settle": "Move back home", "risk": "Play it safe"}, "effects": {"family": 5}, "flags": ["goal_family"], "reply": "A beautiful goal. Health insurance for them comes first."}
+  ]
+ }
+]

@@ -1,6 +1,6 @@
 # COMMIT: An Engineer's Life — Game Design Document
 
-Dec 9, 2026 · Ankit Singhai · Draft v0.2
+Dec 9, 2026 · Ankit Singhai · Draft v0.3
 
 Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
@@ -22,6 +22,18 @@ Live, editable version: https://claude.ai/artifact/Fj9s9DhnhZviXKtZWQYeRW
 
 **Vision:** a player should finish a run and say *"that was my life"* or *"that was my father's life"*, then share their ending summary.
 
+## Game objectives
+
+Five objectives decide every design choice; a feature that serves none of them waits for a later version.
+
+| # | Objective | How the game meets it |
+| --- | --- | --- |
+| 1 | Interactive, with a real game UI | Illustrated scenes, phone, laptop and chat screens, animations and sound; never a plain list of text |
+| 2 | Fun that mirrors day-to-day work | Your work depends on other teams (QA, DevOps, Product, another player); waiting, chasing, helping and being blocked are part of play |
+| 3 | Easy: just pick a command | Every action is one tap on a command card; no typing, nothing to memorise |
+| 4 | Playable without knowing git | Each command shows a plain-English action first; an "In real git" card teaches the real concept, so BAs and product owners learn git as they play |
+| 5 | Clear screen flow | One home hub, every screen within two taps of it, a visible way back, no dead ends |
+
 ## Design pillars and the real-people connection
 
 The game connects to real people by being built from real engineers' stories and by ending with a life summary players recognise as their own.
@@ -41,7 +53,7 @@ The game connects to real people by being built from real engineers' stories and
 - **Choice statistics:** after each decision, an optional screen shows what percentage of players chose each option.
 - **Shareable life summary:** the ending is a one-page card (career, family, health, regrets) designed to screenshot and share.
 - **Story submission:** an in-game link lets players submit their own story for future updates, so the community grows the game.
-- **Family mode (later):** a spouse or child plays the same life from their side, seeing the engineer's choices from the other end.
+- **Couples mode (version 1):** a partner plays the same life from their side; shared decisions become pull requests both must agree on (see Multiplayer).
 
 ## Core mechanic: life commands
 
@@ -131,6 +143,81 @@ Money ▓▓▓▓░  Career ▓▓▓▓▓  Family ▓▓▓░░  Health �
 - At age 60 a final `life.clone` passes your repository to your child: a New Game+ that starts with your values and your regrets.
 
 **First day at work = tutorial:** in the first job, a senior engineer walks the player through `life.status`, `life.branch`, `life.commit` and `life.push` on small decisions, so the commands are learned inside the story.
+
+## Commands for people who don't know git
+
+Every command card leads with a plain-English action, so a business analyst or product owner can play without knowing git and learns it along the way.
+
+**Each card has three layers**
+
+1. A big plain-English action: "Decide", "Preview", "Put off", "Tell everyone".
+2. The command in small type underneath: `life.commit`.
+3. An "In real git" card on tap: one sentence on what the command does for real software teams.
+
+| Command | Card says | In real git (taught in the game) |
+| --- | --- | --- |
+| `life.commit` | Decide | Saves a change, with a message describing it |
+| `life.push` | Tell everyone (saves progress) | Sends your saved changes to the shared repository so the team can see them |
+| `life.branch` | Preview a path | A separate line of work where you try something without touching the main version |
+| `life.merge` | Combine | Joins two lines of work into one |
+| Merge conflict | Clash | Two people changed the same thing; a person must choose what to keep |
+| Pull request | Ask for approval | Asks teammates to review and approve a change before it joins the main version |
+| `life.stash` | Put off | Parks unfinished changes for later |
+| `life.pull` | Ask for advice / catch up | Brings in the latest changes from others |
+| `life.revert` | Undo, at a cost | Adds a new change that reverses an old one |
+| `life.clone` | Come back | Makes a full copy of a repository |
+| `life.log` | Your story so far | The history of every change |
+
+**Git badge:** the game tracks the concepts a player has met; the ending card says "You now know the 12 git ideas software teams use every day."
+
+## Team dependencies: work like a real project
+
+Office goals need other teams to deliver, just as in real projects, so the player must wait, chase, help or work around them.
+
+- **Projects:** each work project lasts 1–2 in-game years and has tasks owned by You, QA, DevOps, Product Owner, Design, or another team's API.
+- **Dependency board:** a simple board on the office laptop with four columns: To do, Blocked, In review, Done.
+- **Blocked tasks:** the player can wait, chase for status (`life.fetch`), help the other team (costs Health and time, builds Network), or work around it (risk of a later outage).
+- **Pull requests:** finished work needs a reviewer's approval; how fast you get one depends on your Network.
+- **Who the other teams are:** characters in single-player; real players in Couples mode and, later, Office mode.
+
+**Example:** go-live needs DevOps to open firewall ports, and DevOps is short-staffed. Escalate (Career ↑, Network ↓), help them over the weekend (Health ↓, Network ↑), or go live without it (risk of a 2 a.m. outage).
+
+## Multiplayer
+
+Version 1 ships single-player plus two multiplayer modes: Compare lives and Couples mode; Office mode follows later.
+
+**Compare lives (play alone, share together)**
+
+- Share your `life.log` and ending card by link or image.
+- `life.diff @friend` shows two lives side by side: where you chose differently and how each turned out.
+- Weekly same-seed challenge: everyone lives the same events; the leaderboard ranks balance, not money.
+- Choice statistics after each decision: what percentage of players chose each option.
+
+**Couples mode (2 players)**
+
+- Player 1 is the engineer; Player 2 is the partner, with their own career, meters and family.
+- Big shared decisions become **pull requests**: one player opens one ("Take the Singapore onsite"); the other approves, requests changes or rejects.
+- **Merge conflicts are negotiated:** each player picks for their own side, and the merge completes only when both agree.
+- Each player has their own phone screen, so some messages stay private.
+- Play on one device taking turns first, then online with an invite code.
+- The ending is a joint summary of both lives.
+
+**Office mode (later, 3–5 players):** everyone is an engineer on the same release, and team dependencies are between real players.
+
+**Technical notes**
+
+- Compare lives needs a small backend for share links, choice statistics and the weekly seed.
+- Couples online uses Godot's built-in multiplayer with a hosted relay; because play is turn-based, a player can take a turn and come back later, which keeps server costs low.
+- Guest play by default; optional sign-in keeps history across devices.
+- Couples mode adds about two months to the plan.
+
+## Screen flow
+
+The home hub is the centre of the game: every screen is at most two taps from it, and every screen has a back button in the same place.
+
+![Screen flow: 10 screens, 1 hub](images/screen-flow.png)
+
+Notifications (a phone buzz, a blocked task) take the player straight to the screen that needs them; the year recap always returns to the hub.
 
 ## Player character, setting and cast
 
@@ -411,12 +498,12 @@ Working part-time, version 1.0 is a 6–8 month project; the first playable prot
 6. **Full content** (40 key decisions, about 80 events, 12 endings): March–May 2027.
 7. **Art, audio, UI polish:** May–June 2027.
 8. **itch.io demo + Steam page with wishlists:** June 2027.
-9. **Full release on itch.io and Steam:** August 2027; Android after.
+9. **Full release on itch.io and Steam:** October 2027, including Couples mode; Android after.
 
 **Version 1.0 scope**
 
-- In: 6 life stages, 4 branches (flavour text), 5 meters, 40 key decisions, about 80 events, 12 endings, life summary card, English.
-- Out (later updates): Family mode, Hindi and other languages, iOS, "Life Packs", online story submission inside the game.
+- In: 6 life stages, 4 branches (flavour text), 5 meters, 40 key decisions, about 80 events, 12 endings, life summary card, Compare lives, Couples mode (one device, then online), English.
+- Out (later updates): Office mode (3–5 players), Hindi and other languages, iOS, "Life Packs", online story submission inside the game.
 
 **Risks**
 

@@ -75,6 +75,7 @@ var name_edit: LineEdit
 var branch_pick: OptionButton
 var look_buttons: Array = []
 var player_look := 0
+var mode := "adventure"
 var player_char: Control
 var hint_box: Label
 var choice_cards: Array = []
@@ -382,7 +383,7 @@ func _show_title() -> void:
 	scene_view.set_scene("home", 1.0)
 	_char(PLAYER_LOOKS[0], "happy", stage, Vector2(90, 230), Vector2(260, 390))
 	_char(CAST["papa"], "happy", stage, Vector2(930, 230), Vector2(260, 390))
-	var p := _panel(stage, Vector2(390, 170), Vector2(500, 400), C_PANEL, 18, C_BORDER, 1)
+	var p := _panel(stage, Vector2(390, 160), Vector2(500, 420), C_PANEL, 18, C_BORDER, 1)
 	var t := _lbl("COMMIT", 64, C_TEXT, "bold")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(t, p, Vector2(0, 50), Vector2(500, 80))
@@ -392,12 +393,20 @@ func _show_title() -> void:
 	var tag := _wrap(_lbl("Every engineer commits code. This game asks what you commit your life to.", 15, C_MUTED), 400)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(tag, p, Vector2(50, 184), Vector2(400, 44))
-	var start := _big_button("Start a new life")
-	start.pressed.connect(_show_profile)
-	_place(start, p, Vector2(130, 270), Vector2(240, 54))
+	var start := _big_button("Play the adventure")
+	start.pressed.connect(_choose_mode.bind("adventure"))
+	_place(start, p, Vector2(110, 250), Vector2(280, 56))
+	var story := _button("Story mode (cards only)", C_CARD, C_TEXT, C_BORDER, 15)
+	story.pressed.connect(_choose_mode.bind("story"))
+	_place(story, p, Vector2(110, 318), Vector2(280, 44))
 	var note := _lbl("Couples mode coming soon", 12, C_MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(note, p, Vector2(0, 340), Vector2(500, 18))
+	_place(note, p, Vector2(0, 372), Vector2(500, 18))
+
+
+func _choose_mode(m: String) -> void:
+	mode = m
+	_show_profile()
 
 
 func _show_profile() -> void:
@@ -454,6 +463,10 @@ func _on_profile_done() -> void:
 
 func _start_life(n: String, br: String) -> void:
 	GameState.new_life(n, br)
+	GameState.look = player_look
+	if mode == "adventure" and not autoplay:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/level.tscn")
+		return
 	if fragile:
 		GameState.meters["health"] = 12
 		GameState.last_push["meters"]["health"] = 12

@@ -57,6 +57,8 @@ func _draw() -> void:
 	var elder: bool = look.get("age", "") == "elder"
 
 	_ellipse(Vector2(100, 294), 70, 8, Color(0, 0, 0, 0.2))
+	if style == "long":
+		_rrect(Rect2(46, 80, 108, 130), hair, 44)
 	_rrect(Rect2(40, 178, 120, 122), top, 40)
 	_rrect(Rect2(26, 192, 26, 92), top.darkened(0.15), 13)
 	_rrect(Rect2(148, 192, 26, 92), top.darkened(0.15), 13)
@@ -70,8 +72,6 @@ func _draw() -> void:
 		draw_rect(Rect2(93, 236, 14, 4), Color("58a6ff"))
 	draw_rect(Rect2(88, 148, 24, 34), skin.darkened(0.1))
 
-	if style == "long":
-		_rrect(Rect2(44, 78, 112, 124), hair, 44)
 	if style == "bun":
 		draw_circle(Vector2(100, 46), 20, hair)
 	draw_circle(Vector2(50, 112), 11, skin.darkened(0.06))

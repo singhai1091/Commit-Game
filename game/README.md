@@ -6,6 +6,17 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 
 **v0.2 look:** illustrated scenes (placeholder art), a home hub, decisions on your phone, laptop or in person, plain-English command cards with a `?` that explains the real git command, a merge-conflict screen, a year recap that asks you to push, and clone and ending screens. Screenshots: `docs/images/v0.3/`.
 
+## Adventure mode (new, v0.4)
+
+The title screen now starts **Play the adventure**: a side-scrolling level where you run and jump with your cartoon character.
+
+- **Controls:** ← → (or A/D) to move, Space (or W/↑) to jump, E to talk.
+- **Level 1, Campus to first job (age 21–22):** campus → Pune → tech park; 6 people to talk to (each a life decision), 29 pickups (coins = Money, books = Career, hearts = Health, houses = Family, lotus = Peace) and 5 bugs (jump on them to fix them; touching them hurts).
+- **Checkpoint flags = `life.push`:** touching a flag saves your progress. The middle flag is your 22nd birthday.
+- **Falling into a gap or losing all health = death:** `life.clone` brings you back at the last flag; decisions you didn't push are lost and those people talk to you again.
+- **Story mode (cards only)** is still on the title screen.
+- Test: `godot --headless --path game res://scenes/level.tscn -- --autorun`
+
 ## Run it
 
 1. Install **Godot 4.7.2** (standard version, not .NET) from godotengine.org.
@@ -20,6 +31,7 @@ Playable prototype: Campus + Early Career stages (age 21–28): 15 decisions, 1 
 | `scripts/game_state.gd` | Meters, flags, commits, push snapshots, stash, clones |
 | `scripts/event_manager.gd` | Loads events and picks the next one (delayed → stashed → regular) |
 | `scripts/main.gd` | All screens: title, profile, hub, decision, merge, recap, death/clone, ending, life.log drawer |
+| `scripts/level.gd` | Adventure mode: Level 1 world, player, pickups, bugs, people, flags, decisions, clone |
 | `scripts/character.gd` | Draws the cartoon characters and their moods (placeholder art) |
 | `scripts/scene_view.gd` | Draws the placeholder scenes (room, office, campus, parents' home) |
 | `data/events.json` | All story content; add events here without touching code |

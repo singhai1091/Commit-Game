@@ -21,6 +21,7 @@ var delayed: Array = []
 var clones_left := MAX_CLONES
 var scars: Array = []
 var last_push := {}
+var look := 0
 
 
 func new_life(n: String, br: String) -> void:

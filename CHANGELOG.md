@@ -1,0 +1,55 @@
+# Changelog
+
+Every major change gets a version tag on GitHub (Code → Tags, or the Releases page). To get an older version, open its tag or release and download the source ZIP, or the Windows build if the release has one.
+
+How we number versions:
+- **v0.x**: prototypes while we find the game.
+- **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
+- **-preview**: an early look at a new direction, not finished.
+
+## v2.0-preview — 3D street corner (9 Dec 2026)
+- Third-person 3D: walk, run and jump around a Pune street corner, camera behind the player like GTA.
+- Spice Route restaurant you walk into (tables, kitchen, waiter, order food), Raju's chai stall, Hit-Wicket box turf with a physics football and Rohan in goal, TechNova IT Park, your PG.
+- Roads with zebra crossings, traffic that stops for you, people walking, trees and street lights.
+- Free Kenney 3D kits (CC0): cars, furniture, nature, blocky characters.
+- The title screen now goes into the 3D city. Windows build attached to the release.
+- Known gaps: low-poly look; the fun systems from v1.0 are not yet moved into 3D.
+
+## v1.0 — walkable top-down Pune neighbourhood (9 Dec 2026)
+- Removed the Mario-style jumping level.
+- Walk around a top-down neighbourhood: PG, chai stall, park, temple, gym, office, cricket ground, restaurant, hotel, mall.
+- Friends with hearts who remember you (Rohan, Meera, Raju, Vikram); story decisions through people and phone calls.
+- Mini-games: cricket nets, office bug squash.
+- Surprises: monsoon rain, Ganpati procession, a stray dog you can adopt, the boss calling at night.
+- Unlocks: 10 Pune stamps, 10 achievements, a bike; journal (Tab); minimap; weekly payday.
+
+## v0.9 — sounds and the first Windows build
+- Button sounds, music jingles (Kenney Interface Sounds and Music Jingles, CC0).
+- Windows export preset: a single `COMMIT.exe`.
+
+## v0.8 — life planning at 21
+- Career guide (`life.config`): job paths by branch with fresher and 5-year pay.
+- 5-year planning call (`life.review`): tax (FY 2026-27), PF, take-home pay, goals, monthly SIP per goal, NRI accounts.
+- `data/finance_india.json` with researched rates and sources (Dec 2026).
+
+## v0.7 — daily life on a map of Pune
+- Stylised Pune map, 11 places, travel costs, 26 activities, invites, late nights, week summary, habits with `life.add` / `life.commit`, `life.fetch` city download.
+
+## v0.6 — real art, sound and the career counsellor
+- Kenney art and sound effects, particles and screen shake, in-world speech bubbles.
+- Setup becomes a conversation with Mrs. Rao, the career counsellor.
+
+## v0.5 — player customization
+- 51 setup factors (home, education, work, money, family, goals), 3 quick-start characters, starting meters with reasons.
+
+## v0.4 — adventure mode
+- Side-scrolling Level 1 (campus to first job) with checkpoints as `life.push` and `life.clone` on death.
+
+## v0.3 — cartoon characters
+- Characters drawn in code with moods, simpler screens, big choice cards.
+
+## v0.2 — interactive look
+- Illustrated scenes, phone and laptop decisions, merge conflict screen, year recap, clone and ending screens.
+
+## v0.1 — first playable prototype
+- Godot project, 15 story events, 3 delayed consequences, life commands, death and 3 clones.

@@ -736,6 +736,8 @@ const ACH := {
 	"festival": "Danced in the Ganpati procession",
 	"week": "Survived your first week",
 	"settled": "Settled in: answered every big question",
+	"rainy_day": "Emergency fund full: 6 months covered",
+	"first_lakh": "Net worth crossed ₹1 lakh",
 }
 const FRIEND_INFO := {"rohan": ["Rohan", "college friend"], "meera": ["Meera", "teammate"], "raju": ["Raju", "chai wala"]}
 
@@ -777,6 +779,7 @@ func _life_ready() -> void:
 		for id in FRIEND_INFO:
 			fr[id] = {"pts": 10, "last": -9, "met": false}
 		GameState.flags["friends3d"] = fr
+	_money_ready()
 	_update_pay()
 	_bike_stall(Vector3(33, 0, 16.5))
 	_night_lamps()
@@ -809,11 +812,10 @@ func _start_day() -> void:
 	for id in fr:
 		if bool(fr[id]["met"]) and day - int(fr[id]["last"]) > 3:
 			fr[id]["pts"] = maxi(0, int(fr[id]["pts"]) - 3)
-	if day > 0 and day % 7 == 5 and weekly_pay > 0:
-		wallet += weekly_pay
-		_toast("Payday! ₹%s credited to your account." % _num(weekly_pay), 4.0)
 	_pick_surprise()
 	_slot_changed()
+	if day > 0 and day % 7 == 5:
+		_month_end()
 
 
 func _advance(n := 1) -> void:
@@ -1522,6 +1524,8 @@ func _consequence_pick(c: Dictionary, o: Dictionary) -> void:
 	var parts := GameState.apply_effects(effects)
 	if o.has("wallet"):
 		wallet += float(o["wallet"])
+	for k in o.get("profile", {}):
+		GameState.profile[k] = o["profile"][k]
 	for f in o.get("flags", []):
 		GameState.flags[f] = true
 	_record_flag_days(o.get("flags", []))
@@ -1634,7 +1638,7 @@ func _toggle_journal() -> void:
 		var l := _label(t, sz, c, b)
 		l.position = Vector2(x, yy)
 		journal.add_child(l)
-	add.call("JOURNAL · Day %d in Pune · wallet ₹%s" % [day + 1, _num(wallet)], 20, "e8ecf4", true, 28, y)
+	add.call("JOURNAL · Day %d in Pune · wallet ₹%s · net worth ₹%s" % [day + 1, _num(wallet), _num(_net_worth())], 20, "e8ecf4", true, 28, y)
 	add.call("Friends", 15, "f778ba", true, 28, 64)
 	var fy := 90
 	for id in FRIEND_INFO:
@@ -1664,6 +1668,422 @@ func _toggle_journal() -> void:
 			col = 0
 			ay += 24
 	add.call("Tab to close", 12, "6e7681", false, 28, 628)
+
+
+# ================================================================ 6. Money app (phone) · plan versus reality
+
+const MONTHS := ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+var fin: Dictionary = {}
+var phone: Panel
+var phone_tab := "month"
+
+
+func _money() -> Dictionary:
+	return GameState.flags["money3d"]
+
+
+func _money_ready() -> void:
+	var f := FileAccess.open("res://data/finance_india.json", FileAccess.READ)
+	fin = JSON.parse_string(f.get_as_text())
+	if not GameState.flags.has("money3d"):
+		GameState.flags["money3d"] = {"stash": 0.0, "stash_monthly": 0.0, "invest": 0.0, "pf": 0.0, "mix": "growth", "month": 0, "emi_left": 0, "loan_left": 0, "history": [], "last": {}, "seen": []}
+
+
+# Salary slip for one month: gross, PF, tax, in-hand.
+func _slip() -> Dictionary:
+	var gross := float(GameState.profile.get("salary", 0))
+	var pf: float = round(gross * float(fin["epf"]["basic_share_of_ctc"]) * float(fin["epf"]["employee_rate"]))
+	var tx: Dictionary = fin["tax_new_regime"]
+	var taxable := gross * 12.0 - float(tx["standard_deduction"])
+	var tax := 0.0
+	if taxable > float(tx["rebate_limit"]):
+		var lo := 0.0
+		for s in tx["slabs"]:
+			var hi := float(s[0])
+			if taxable > lo:
+				tax += (minf(taxable, hi) - lo) * float(s[1])
+			lo = hi
+		tax = round(tax * (1.0 + float(tx["cess"])) / 12.0)
+	return {"gross": gross, "pf": pf, "tax": tax, "net": gross - pf - tax}
+
+
+# Fixed monthly money going out, in order, as [label, amount, command].
+func _outgoings() -> Array:
+	var p := GameState.profile
+	var m := _money()
+	var gc: Dictionary = fin["game_costs"]
+	var out: Array = []
+	out.append(["Rent", float(p.get("rent", 0)), ""])
+	out.append(["Food, travel and bills", float(p.get("living", 0)), ""])
+	if int(m["emi_left"]) > 0:
+		out.append(["Phone EMI (%d left)" % int(m["emi_left"]), float(p.get("emi_personal", 4000)), ""])
+	if int(m["loan_left"]) > 0:
+		out.append(["Personal loan EMI (%d left)" % int(m["loan_left"]), float(gc["loan_emi"]), ""])
+	if float(p.get("classes", 0)) > 0:
+		out.append(["Weekend classes", float(p["classes"]), ""])
+	if p.get("health_insurance", false):
+		out.append(["Health insurance", float(gc["insurance_monthly"]), ""])
+	out.append(["Sent home", float(p.get("sent_home", 0)), "life.push india"])
+	out.append(["Index fund SIP (%s)" % String(fin["mixes"][m["mix"]]["label"]), float(p.get("sip", 0)), "life.add"])
+	out.append(["Emergency fund", float(m["stash_monthly"]), "life.stash"])
+	return out
+
+
+func _monthly_spend() -> float:
+	var t := 0.0
+	for o in _outgoings():
+		if String(o[0]).begins_with("Rent") or String(o[0]).begins_with("Food") or String(o[0]).contains("EMI") or String(o[0]).begins_with("Sent"):
+			t += float(o[1])
+	return t
+
+
+func _net_worth() -> float:
+	var m := _money()
+	return wallet + float(m["stash"]) + float(m["invest"]) + float(m["pf"])
+
+
+# Goals from the answers you gave in the city.
+func _goals() -> Array:
+	var f := GameState.flags
+	var want: Array = ["emergency"]
+	if f.has("goal_home"):
+		want.append("home")
+	if f.has("goal_abroad"):
+		want.append("abroad")
+	if f.has("masters_prep") or f.has("mba_prep"):
+		want.append("upskill")
+	if f.has("parents_depend"):
+		want.append("parents")
+	if f.has("relationship") or f.has("arranged_search"):
+		want.append("wedding")
+	var out: Array = []
+	for g in fin["goals"]:
+		if want.has(g["id"]):
+			var amt := 6.0 * _monthly_spend() if g["id"] == "emergency" else float(g["default_amount"])
+			out.append({"id": g["id"], "label": g["label"], "amount": amt, "years": int(g["default_years"])})
+	return out
+
+
+# Monthly saving needed to reach an amount in n years at a yearly rate.
+func _pmt(amount: float, years: int, rate_pct: float) -> float:
+	var i := rate_pct / 100.0 / 12.0
+	var n := years * 12
+	if i <= 0.0:
+		return amount / n
+	return amount * i / (pow(1.0 + i, n) - 1.0)
+
+
+# Plan versus reality: needed per month against what you put away.
+func _plan_vs_now() -> Dictionary:
+	var m := _money()
+	var rate := float(fin["mixes"][m["mix"]]["rate"])
+	var need := 0.0
+	var rows: Array = []
+	var pot := float(m["invest"])
+	var long_goals := 0
+	for g in _goals():
+		if g["id"] != "emergency":
+			long_goals += 1
+	for g in _goals():
+		var have := float(m["stash"]) if g["id"] == "emergency" else (pot / maxf(1.0, long_goals))
+		var left := maxf(0.0, float(g["amount"]) - have)
+		var per := _pmt(left, int(g["years"]), float(fin["game_costs"]["savings_rate"]) if g["id"] == "emergency" else rate)
+		need += per
+		rows.append({"label": g["label"], "amount": g["amount"], "have": have, "per": per, "years": g["years"]})
+	var doing := float(GameState.profile.get("sip", 0)) + float(m["stash_monthly"])
+	return {"need": need, "doing": doing, "rows": rows}
+
+
+# Month end (every Saturday in the city): salary in, everything else out.
+func _month_end() -> void:
+	var m := _money()
+	var gc: Dictionary = fin["game_costs"]
+	if float(GameState.profile.get("savings", 0)) > 0:
+		m["stash"] = float(m["stash"]) + float(GameState.profile["savings"])
+		GameState.profile["savings"] = 0
+	var seen: Array = m["seen"]
+	if GameState.flags.has("phone_emi") and not seen.has("phone_emi"):
+		seen.append("phone_emi")
+		m["emi_left"] = int(gc["phone_emi_months"])
+	if GameState.flags.has("personal_loan") and not seen.has("personal_loan"):
+		seen.append("personal_loan")
+		m["loan_left"] = int(gc["loan_months"])
+	if GameState.flags.has("sip_sold"):
+		GameState.profile["sip"] = 0
+	var slip := _slip()
+	if slip["gross"] <= 0:
+		return
+	var outs := _outgoings()
+	var total := 0.0
+	for o in outs:
+		total += float(o[1])
+	var left := float(slip["net"]) - total
+	# grow what you already have, then add this month's money
+	var mix := String(m["mix"])
+	var vol := float(gc["volatility"][mix])
+	var ret := float(fin["mixes"][mix]["rate"]) / 1200.0 + randf_range(-vol, vol)
+	var inv_before := float(m["invest"])
+	m["invest"] = round(inv_before * (1.0 + ret) + float(GameState.profile.get("sip", 0)))
+	m["stash"] = round(float(m["stash"]) * (1.0 + float(gc["savings_rate"]) / 1200.0) + float(m["stash_monthly"]))
+	m["pf"] = round(float(m["pf"]) * (1.0 + float(fin["rates"]["epf"]) / 1200.0) + float(slip["pf"]) * 2.0)
+	if int(m["emi_left"]) > 0:
+		m["emi_left"] = int(m["emi_left"]) - 1
+	if int(m["loan_left"]) > 0:
+		m["loan_left"] = int(m["loan_left"]) - 1
+	wallet += left
+	var note := ""
+	if wallet < 0:
+		var take := minf(float(m["stash"]), -wallet)
+		m["stash"] = float(m["stash"]) - take
+		wallet += take
+		note = " Short this month: ₹%s taken from your emergency fund." % _num(take)
+		GameState.apply_effects({"money": -3, "peace": -2})
+		if wallet < 0:
+			note = " Overdrawn! Cut your SIP or what you send home."
+			GameState.apply_effects({"peace": -3})
+	m["month"] = int(m["month"]) + 1
+	m["last"] = {"slip": slip, "outs": outs, "left": left, "ret": ret, "month": int(m["month"])}
+	var hist: Array = m["history"]
+	hist.append({"month": int(m["month"]), "worth": _net_worth(), "wallet": wallet, "stash": m["stash"], "invest": m["invest"], "pf": m["pf"]})
+	Sfx.play("confirm")
+	if auto:
+		print("  MONTH %d in-hand %s left %s worth %s" % [int(m["month"]), slip["net"], left, _num(_net_worth())])
+	_toast("Month end! Salary ₹%s in; ₹%s left to spend after bills.%s  Press M to open your Money app." % [_num(slip["net"]), _num(left), note], 5.0)
+	var e := 6.0 * _monthly_spend()
+	if e > 0 and float(m["stash"]) >= e:
+		_unlock("rainy_day")
+	if _net_worth() >= 100000:
+		_unlock("first_lakh")
+	if int(m["month"]) % 3 == 0:
+		_review.call_deferred()
+	_refresh_hud()
+
+
+# life.review: every 3 months, compare the plan with what really happened.
+func _review() -> void:
+	if dialog.visible or minigame != "":
+		return
+	var pv := _plan_vs_now()
+	var gap := float(pv["doing"]) - float(pv["need"])
+	var txt := "life.diff plan..now\nYour goals need about ₹%s a month. You are putting away ₹%s a month (SIP + emergency fund)." % [_num(round(pv["need"])), _num(pv["doing"])]
+	if gap >= 0:
+		txt += "\nYou are ahead of plan by ₹%s a month. Nice." % _num(round(gap))
+		GameState.apply_effects({"peace": 3, "money": 2})
+	else:
+		txt += "\nYou are behind by ₹%s a month. What do you want to change?" % _num(round(-gap))
+	var opts: Array = []
+	opts.append(["Raise the SIP by ₹2,000 (life.add)", func():
+		GameState.profile["sip"] = float(GameState.profile.get("sip", 0)) + 2000
+		GameState.flags["sip_started"] = true
+		GameState.apply_effects({"money": 3, "peace": -1})
+		_close()
+		_toast("SIP is now ₹%s a month." % _num(float(GameState.profile["sip"])))])
+	opts.append(["Put ₹2,000 a month into the emergency fund (life.stash)", func():
+		_money()["stash_monthly"] = float(_money()["stash_monthly"]) + 2000
+		GameState.apply_effects({"peace": 2})
+		_close()
+		_toast("Emergency fund: ₹%s a month." % _num(float(_money()["stash_monthly"])))])
+	var spare := wallet - 15000.0
+	if spare >= 5000:
+		var amt: float = floor(spare / 1000.0) * 1000.0
+		opts.append(["Move ₹%s of spare cash into investments" % _num(amt), func():
+			wallet -= amt
+			_money()["invest"] = float(_money()["invest"]) + amt
+			GameState.apply_effects({"money": 4})
+			_close()
+			_refresh_hud()
+			_toast("₹%s is now invested. Cash in hand: ₹%s." % [_num(amt), _num(wallet)])])
+	opts.append(["Keep the plan as it is", _close])
+	_open("Mentor Rao · 3-month money review", txt, opts)
+
+
+func _toggle_phone() -> void:
+	if phone and is_instance_valid(phone):
+		phone.queue_free()
+		phone = null
+		if dialog.visible == false and minigame == "":
+			overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
+	_draw_phone()
+
+
+func _draw_phone() -> void:
+	if phone and is_instance_valid(phone):
+		phone.queue_free()
+	phone = _ui_panel(Vector2(800, 16), Vector2(440, 772), "0d1117", "58a6ff")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var m := _money()
+	var head := _label("₹ Money · %s %s" % [MONTHS[int(m["month"]) % 12], "· month %d" % int(m["month"]) if int(m["month"]) > 0 else "· first month"], 18, "e8ecf4", true)
+	head.position = Vector2(22, 16)
+	phone.add_child(head)
+	var nw := _label("Net worth ₹%s   ·   wallet ₹%s" % [_num(_net_worth()), _num(wallet)], 14, "7ee0a1", false)
+	nw.position = Vector2(22, 46)
+	phone.add_child(nw)
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(18, 76)
+	phone.add_child(tabs)
+	for t in [["month", "This month"], ["goals", "Goals"], ["log", "History"]]:
+		var b := _ui_btn(("● " if phone_tab == t[0] else "") + String(t[1]), 15)
+		var id: String = t[0]
+		b.pressed.connect(func():
+			phone_tab = id
+			Sfx.play("click")
+			_draw_phone())
+		tabs.add_child(b)
+	var body := VBoxContainer.new()
+	body.position = Vector2(22, 120)
+	body.size = Vector2(396, 560)
+	body.add_theme_constant_override("separation", 5)
+	phone.add_child(body)
+	match phone_tab:
+		"month":
+			_phone_month(body)
+		"goals":
+			_phone_goals(body)
+		"log":
+			_phone_log(body)
+	var foot := _label("M to close · numbers are illustrative, not financial advice", 11, "6e7681", false)
+	foot.position = Vector2(22, 748)
+	phone.add_child(foot)
+
+
+func _row(body: Control, left: String, right: String, c := "e8ecf4", sz := 14, cmd := "") -> HBoxContainer:
+	var h := HBoxContainer.new()
+	var a := _label(left, sz, c, false)
+	a.custom_minimum_size.x = 250 if cmd == "" else 190
+	h.add_child(a)
+	if cmd != "":
+		var k := _label(cmd, 11, "8b949e", false)
+		k.custom_minimum_size.x = 60
+		h.add_child(k)
+	var b := _label(right, sz, c, true)
+	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.custom_minimum_size.x = 130 if cmd == "" else 0
+	h.add_child(b)
+	body.add_child(h)
+	return h
+
+
+func _stepper(h: HBoxContainer, get_v: Callable, set_v: Callable) -> void:
+	for d in [-1000, 1000]:
+		var b := _ui_btn("−" if d < 0 else "+", 14)
+		b.custom_minimum_size = Vector2(30, 24)
+		var dd: int = d
+		b.pressed.connect(func():
+			set_v.call(maxf(0.0, float(get_v.call()) + dd))
+			Sfx.play("click")
+			_draw_phone())
+		h.add_child(b)
+
+
+func _phone_month(body: VBoxContainer) -> void:
+	var slip := _slip()
+	if slip["gross"] <= 0:
+		_row(body, "No salary yet.", "", "f2d58a")
+		_row(body, "Talk to HR at TechNova IT Park to get a job.", "", "8b949e", 13)
+		_row(body, "Wallet (from home)", "₹" + _num(wallet))
+		return
+	_row(body, "SALARY SLIP (every month, paid Saturday)", "", "58a6ff", 12)
+	_row(body, "Gross salary", "₹" + _num(slip["gross"]))
+	_row(body, "Provident fund (EPF, 12% of basic)", "−₹" + _num(slip["pf"]), "8b949e")
+	_row(body, "Income tax (new regime)", "−₹" + _num(slip["tax"]) if slip["tax"] > 0 else "₹0 (under ₹12 lakh)", "8b949e")
+	_row(body, "In hand", "₹" + _num(slip["net"]), "7ee0a1")
+	_row(body, "", "")
+	_row(body, "WHERE IT GOES  (− / + to change)", "", "58a6ff", 12)
+	var total := 0.0
+	var p := GameState.profile
+	var m := _money()
+	for o in _outgoings():
+		total += float(o[1])
+		var cmd := String(o[2])
+		var h := _row(body, String(o[0]), "₹" + _num(float(o[1])), "e8ecf4", 13, cmd)
+		match cmd:
+			"life.add":
+				_stepper(h, func(): return float(p.get("sip", 0)), func(v): p["sip"] = v)
+			"life.push india":
+				_stepper(h, func(): return float(p.get("sent_home", 0)), func(v): p["sent_home"] = v)
+			"life.stash":
+				_stepper(h, func(): return float(m["stash_monthly"]), func(v): m["stash_monthly"] = v)
+	var left := float(slip["net"]) - total
+	_row(body, "Left to spend in the city", "₹" + _num(left), "7ee0a1" if left >= 3000 else "ff7b72", 15)
+	_row(body, "", "")
+	_row(body, "INVESTMENT MIX  (life.branch)", "", "58a6ff", 12)
+	var mixes := HBoxContainer.new()
+	for k in ["safe", "balanced", "growth"]:
+		var b := _ui_btn(("● " if m["mix"] == k else "") + String(fin["mixes"][k]["label"]), 13)
+		var kk: String = k
+		b.pressed.connect(func():
+			m["mix"] = kk
+			Sfx.play("click")
+			_draw_phone())
+		mixes.add_child(b)
+	body.add_child(mixes)
+	var mx: Dictionary = fin["mixes"][m["mix"]]
+	var ml := _label("%s · about %s%% a year · %s" % [mx["detail"], str(mx["rate"]), mx["risk"]], 11, "8b949e", false)
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml.custom_minimum_size = Vector2(390, 0)
+	body.add_child(ml)
+	_row(body, "", "")
+	_row(body, "SAVED SO FAR", "", "58a6ff", 12)
+	_row(body, "Investments (%s)" % String(mx["label"]), "₹" + _num(float(m["invest"])))
+	_row(body, "Emergency fund", "₹" + _num(float(m["stash"])))
+	_row(body, "EPF (you + employer)", "₹" + _num(float(m["pf"])))
+
+
+func _phone_goals(body: VBoxContainer) -> void:
+	var pv := _plan_vs_now()
+	_row(body, "life.diff plan..now", "", "8b949e", 12)
+	for r in pv["rows"]:
+		_row(body, String(r["label"]), "", "e8ecf4", 14)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(390, 10)
+		bar.max_value = maxf(1.0, float(r["amount"]))
+		bar.value = minf(float(r["have"]), float(r["amount"]))
+		body.add_child(bar)
+		_row(body, "₹%s of ₹%s · in %d yrs" % [_num(round(r["have"])), _num(round(r["amount"])), int(r["years"])], "₹%s/mo" % _num(round(r["per"])), "8b949e", 12)
+	_row(body, "", "")
+	var gap := float(pv["doing"]) - float(pv["need"])
+	_row(body, "Plan needs", "₹%s a month" % _num(round(pv["need"])))
+	_row(body, "You put away", "₹%s a month" % _num(pv["doing"]))
+	_row(body, "Ahead of plan" if gap >= 0 else "Behind plan", "₹%s a month" % _num(round(absf(gap))), "7ee0a1" if gap >= 0 else "ff7b72", 15)
+	if pv["rows"].size() <= 1:
+		_row(body, "More goals appear as you answer people in the city", "", "8b949e", 12)
+		_row(body, "(a home, studies, parents, a wedding, moving abroad).", "", "8b949e", 12)
+
+
+func _phone_log(body: VBoxContainer) -> void:
+	var hist: Array = _money()["history"]
+	_row(body, "life.log --money", "", "8b949e", 12)
+	if hist.is_empty():
+		_row(body, "Your first month ends on Saturday.", "", "e8ecf4")
+		return
+	var top := 1.0
+	for h in hist:
+		top = maxf(top, float(h["worth"]))
+	var chart := Control.new()
+	chart.custom_minimum_size = Vector2(390, 180)
+	body.add_child(chart)
+	var shown := hist.slice(maxi(0, hist.size() - 12))
+	var w := 390.0 / maxf(6.0, shown.size())
+	for i in shown.size():
+		var v := maxf(0.0, float(shown[i]["worth"]))
+		var hgt := 160.0 * v / top
+		var r := ColorRect.new()
+		r.color = Color("58a6ff") if i < shown.size() - 1 else Color("7ee0a1")
+		r.position = Vector2(i * w + 4, 165 - hgt)
+		r.size = Vector2(w - 8, hgt)
+		chart.add_child(r)
+		var l := _label(MONTHS[(int(shown[i]["month"]) - 1) % 12], 10, "8b949e", false)
+		l.position = Vector2(i * w + 4, 166)
+		chart.add_child(l)
+	_row(body, "", "")
+	for h in shown.slice(maxi(0, shown.size() - 6)):
+		_row(body, "Month %d · %s" % [int(h["month"]), MONTHS[(int(h["month"]) - 1) % 12]], "₹" + _num(float(h["worth"])), "e8ecf4", 13)
+	var last: Dictionary = _money()["last"]
+	if not last.is_empty():
+		var pct := float(last["ret"]) * 100.0
+		_row(body, "Investments last month", "%s%.1f%%" % ["+" if pct >= 0 else "", pct], "7ee0a1" if pct >= 0 else "ff7b72", 13)
 
 
 # ================================================================ automatic test of a few in-game days
@@ -1698,6 +2118,12 @@ func _auto_life(delta: float) -> void:
 			_start_nets()
 		elif r < 0.8 and dog and dog.visible and not dog_follow:
 			_feed_dog()
+		elif r < 0.85 and phone == null:
+			phone_tab = ["month", "goals", "log"][randi() % 3]
+			_toggle_phone()
+			_toggle_phone()
+			_money()["mix"] = ["safe", "balanced", "growth"][randi() % 3]
+			_advance()
 		elif r < 0.9 and wallet >= 12000 and not bike:
 			_stamp("bikes")
 			_buy_bike()
@@ -1709,7 +2135,8 @@ func _auto_life(delta: float) -> void:
 		_friend("rohan", 8)
 		_friend("raju", 4)
 		_advance()
-	if day >= 9:
+	if day >= 13:
+		print("== MONEY == months %d · net worth ₹%s · invest ₹%s · stash ₹%s · pf ₹%s · plan %s" % [int(_money()["month"]), _num(_net_worth()), _num(float(_money()["invest"])), _num(float(_money()["stash"])), _num(float(_money()["pf"])), _plan_vs_now()["need"]])
 		print("== LIFE AUTORUN == days %d · wallet ₹%s · meters %s · achievements %s · stamps %d · hearts rohan %d meera %d raju %d · consequences %s" % [day, _num(wallet), GameState.meters, GameState.flags["ach3d"], (GameState.flags["stamps3d"] as Array).size(), _hearts("rohan"), _hearts("meera"), _hearts("raju"), GameState.flags["conseq_done"]])
 		get_tree().quit()
 
@@ -1824,7 +2251,12 @@ func _open(title: String, text: String, opts: Array) -> void:
 		dialog_box.add_child(b)
 		dialog_calls.append(cb)
 		i += 1
-	dialog.size.y = 110 + opts.size() * 38
+	var lines := 0
+	for part in text.split("\n"):
+		lines += 1 + int(part.length() / 95)
+	var extra := maxi(0, lines - 2) * 24
+	dialog_box.position.y = 96 + extra
+	dialog.size.y = 110 + extra + opts.size() * 38
 	dialog.position.y = 790 - dialog.size.y
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if auto:
@@ -1954,7 +2386,9 @@ func _interact() -> void:
 		"turf":
 			_toast("Closed: puddles everywhere." if surprise == "rain" else "Walk in through the gap in the net. Talk to Rohan to play.")
 		"atm":
-			_toast("Balance: ₹%s. %s" % [_num(wallet), "Weekly pay ₹%s lands on Saturday." % _num(weekly_pay) if weekly_pay > 0 else "No salary yet: sign a job offer first."], 4.0)
+			phone_tab = "month"
+			if not (phone and is_instance_valid(phone)):
+				_toggle_phone()
 		"bikes":
 			if bike:
 				_toast("Sunny: \"How's the bike running? Get it serviced every 3,000 km!\"")
@@ -2008,6 +2442,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if k == KEY_TAB:
 			_toggle_journal()
+		elif k == KEY_M:
+			_toggle_phone()
 		elif k == KEY_B:
 			_toggle_bike()
 		elif k == KEY_ESCAPE:
@@ -2243,6 +2679,28 @@ func _take_shot() -> void:
 			_friend("rohan", 50)
 			_friend("raju", 25)
 			_toggle_journal()
+		"money", "goals", "history", "review":
+			var pr := GameState.profile
+			for k in {"salary": 75000, "company_type": "Product", "role": "Developer", "rent": 12000, "living": 9000, "sent_home": 5000, "sip": 3000, "health_insurance": true}.keys():
+				pr[k] = {"salary": 75000, "company_type": "Product", "role": "Developer", "rent": 12000, "living": 9000, "sent_home": 5000, "sip": 3000, "health_insurance": true}[k]
+			for fl in ["employed", "product_company", "goal_home", "parents_depend", "phone_emi", "sip_started"]:
+				GameState.flags[fl] = true
+			_money()["stash_monthly"] = 2000.0
+			for i in 5:
+				_month_end()
+				wallet -= 9000
+			_close.call_deferred()
+			toast.visible = false
+			for c in overlay.get_children():
+				c.queue_free()
+			player.position = Vector3(-10.5, 0.3, -12)
+			cam_yaw = 0.5
+			cam_pitch = -0.2
+			phone_tab = {"money": "month", "goals": "goals", "history": "log", "review": "month"}[shot]
+			if shot == "review":
+				_review.call_deferred()
+			else:
+				_toggle_phone()
 		"landlord":
 			player.position = Vector3(-21.5, 0.3, -12.5)
 			cam_yaw = 0.0

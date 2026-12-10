@@ -473,6 +473,12 @@
    "label": "Course or master's fund",
    "default_amount": 400000,
    "default_years": 3
+  },
+  {
+   "id": "abroad",
+   "label": "Move-abroad fund (visa, flights, first 3 months)",
+   "default_amount": 600000,
+   "default_years": 3
   }
  ],
  "fx_to_inr": {
@@ -483,5 +489,17 @@
   "EUR": 106,
   "GBP": 126,
   "_note": "Approximate rupees per unit, late 2026 (Oct 2026 SGD/INR about 73.9; 2026 USD/INR average about 94). Update before release."
+ },
+ "game_costs": {
+  "insurance_monthly": 800,
+  "loan_emi": 3500,
+  "loan_months": 12,
+  "phone_emi_months": 12,
+  "savings_rate": 3.0,
+  "volatility": {
+   "safe": 0.0,
+   "balanced": 0.015,
+   "growth": 0.03
+  }
  }
 }

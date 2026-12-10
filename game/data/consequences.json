@@ -47,7 +47,7 @@
  {"id": "c_cat", "flag": "mba_prep", "after_days": 5, "title": "CAT coaching · mock test result",
   "text": "Your mock CAT score: 78 percentile. The IIM cut-off is about 99.",
   "options": [
-   {"label": "Join weekend classes (₹4,000/month)", "wallet": -4000, "effects": {"career": 3, "peace": -3}, "reply": "Back to quant every Sunday."},
+   {"label": "Join weekend classes (₹4,000/month)", "profile": {"classes": 4000}, "effects": {"career": 3, "peace": -3}, "reply": "Back to quant every Sunday."},
    {"label": "Give up the MBA plan for now", "effects": {"peace": 3}, "flags": ["mba_dropped"], "reply": "Not every path needs an MBA."}
   ]},
  {"id": "c_birthday", "flag": "relationship", "after_days": 4, "title": "Your partner · video call",
@@ -74,8 +74,8 @@
  {"id": "c_rent", "flag": "single_room", "after_days": 6, "title": "Mr. Deshmukh · PG owner",
   "text": "Beta, from next month the single room is ₹13,000. Electricity costs have gone up, you know.",
   "options": [
-   {"label": "Pay it, I like my room", "effects": {"money": -3}, "reply": "Peace and quiet stay."},
-   {"label": "Bargain for ₹12,500", "effects": {"money": -1, "peace": -1}, "reply": "He sighs. \"Okay, okay. Only for you.\""}
+   {"label": "Pay it, I like my room", "profile": {"rent": 13000}, "effects": {"money": -3}, "reply": "Peace and quiet stay."},
+   {"label": "Bargain for ₹12,500", "profile": {"rent": 12500}, "effects": {"money": -1, "peace": -1}, "reply": "He sighs. \"Okay, okay. Only for you.\""}
   ]},
  {"id": "c_onsite", "flag": "goal_abroad", "after_days": 6, "title": "Vikram · manager",
   "text": "There's a 3-month onsite in Germany next quarter. I put your name forward. Interested?",

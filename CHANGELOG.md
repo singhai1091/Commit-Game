@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.4-preview | (next commit) |
 | v2.3-preview | d3ef295 |
 | v2.2-preview | 3933601 |
 | v2.1-preview | a8180b6 |
@@ -25,6 +26,21 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.4-preview — Money app on your phone (10 Dec 2026)
+- **Money app (press M, or use the Bank ATM):** three tabs.
+  - *This month:* a salary slip (gross pay, EPF, new-regime income tax, in-hand pay) and where the money goes (rent, food and bills, EMIs, insurance, money sent home, SIP, emergency fund). Change the SIP (`life.add`), money sent home (`life.push india`) and the emergency fund (`life.stash`) with − / +, and pick an investment mix (`life.branch`: Play it safe, Balanced, Growth).
+  - *Goals* (`life.diff plan..now`): goals come from your answers in the city (emergency fund, a home, studies, parents' health, a wedding, moving abroad). Each goal shows a progress bar and the monthly amount it needs, and the tab says whether you are ahead of or behind plan.
+  - *History* (`life.log --money`): a net-worth chart by month and last month's investment return.
+- **Month end every Saturday:** the full salary comes in and every bill goes out. Investments grow at the mix's rate with ups and downs, EPF grows at 8.25% with the employer's match, and EMIs count down. If you overspend, the shortfall comes from your emergency fund.
+- **3-month money review with Mentor Rao (`life.review`):** compares your plan with reality. You can raise the SIP, add to the emergency fund or invest spare cash.
+- **Choices change your monthly bills:**
+  - The phone EMI runs for 12 months; a personal loan adds a 12-month EMI.
+  - A rent rise updates your rent.
+  - CAT classes add a monthly fee.
+  - Selling your SIP stops it.
+- 2 new achievements: a full emergency fund, and net worth above ₹1 lakh.
+- The numbers come from `data/finance_india.json` (researched December 2026). They are illustrative and not financial advice.
 
 ## v2.3-preview — a living day in the 3D city (10 Dec 2026)
 - **Day clock:** morning, work (weekdays) or afternoon (weekends), evening, night. The sun, sky and street lights change with the time; sleep at your PG to start the next day. Skipping work costs Career. Weekly payday on Saturdays, wallet in rupees.

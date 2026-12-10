@@ -254,7 +254,11 @@ The game helps a 21-year-old engineer understand the choices ahead before making
 
 - Steps 1 and 2 above are playable: the career guide (`life.config`, `life.milestone`) and the first 5-year planning call (`life.review`), right after setup.
 - The numbers come from a researched data file dated December 2026: PPF 7.1%, EPF 8.25%, a big-bank FD about 6.25%, the Nifty 50 about 11–12% a year over 20 years, FY 2026-27 new-regime tax slabs, fresher pay by branch and company type, and approximate exchange rates.
-- Still to build: the Money app (step 3), plan versus reality at later reviews (step 4), and local tax and investments for people working abroad.
+- **v2.4-preview (3D city):** steps 3 and 4 are now playable.
+  - The Money app opens on your phone (M key, or the Bank ATM). It shows a salary slip with EPF and income tax, the monthly bills you can change with − / + (`life.add`, `life.push india`, `life.stash`), the investment mix (`life.branch`), goals with progress bars (`life.diff plan..now`), and a net-worth history (`life.log --money`).
+  - Each Saturday is a month end. A money review with Mentor Rao every 3 months (`life.review`) compares the plan with reality.
+  - Choices you made earlier change your monthly bills (EMIs, rent rises, classes).
+- Still to build: local tax and investments for people working abroad (step 5, NRI accounts).
 
 **Rules for money content**
 

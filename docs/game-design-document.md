@@ -258,7 +258,12 @@ The game helps a 21-year-old engineer understand the choices ahead before making
   - The Money app opens on your phone (M key, or the Bank ATM). It shows a salary slip with EPF and income tax, the monthly bills you can change with − / + (`life.add`, `life.push india`, `life.stash`), the investment mix (`life.branch`), goals with progress bars (`life.diff plan..now`), and a net-worth history (`life.log --money`).
   - Each Saturday is a month end. A money review with Mentor Rao every 3 months (`life.review`) compares the plan with reality.
   - Choices you made earlier change your monthly bills (EMIs, rent rises, classes).
-- Still to build: local tax and investments for people working abroad (step 5, NRI accounts).
+- **v2.5-preview:** step 5 (NRI) is now playable.
+  - You can accept a transfer to Singapore, Dubai, Germany, the UK or the US (`life.checkout <country>`).
+  - Each country has its own salary slip with local tax and pension (`data/abroad.json`, researched December 2026).
+  - You can open NRE and NRO accounts and move money into an FCNR deposit (`life.remote add`), and send money home (`life.push india`, `life.push nre`). The rupee exchange rate moves over time.
+  - You can move back to India as RNOR (`life.checkout india`).
+- Still to build: city maps for the foreign cities (the 3D city stays Pune for now), Singapore PR and CPF, and couples' finances (`life.merge`).
 
 **Rules for money content**
 

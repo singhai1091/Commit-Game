@@ -738,6 +738,9 @@ const ACH := {
 	"settled": "Settled in: answered every big question",
 	"rainy_day": "Emergency fund full: 6 months covered",
 	"first_lakh": "Net worth crossed ₹1 lakh",
+	"nri": "NRI: first salary abroad",
+	"remote": "Opened NRE and NRO accounts",
+	"homecoming": "Homecoming: moved back to India",
 }
 const FRIEND_INFO := {"rohan": ["Rohan", "college friend"], "meera": ["Meera", "teammate"], "raju": ["Raju", "chai wala"]}
 
@@ -780,6 +783,7 @@ func _life_ready() -> void:
 			fr[id] = {"pts": 10, "last": -9, "met": false}
 		GameState.flags["friends3d"] = fr
 	_money_ready()
+	_nri_ready()
 	_update_pay()
 	_bike_stall(Vector3(33, 0, 16.5))
 	_night_lamps()
@@ -931,7 +935,7 @@ func _place_people() -> void:
 
 
 func _hud_text() -> String:
-	return "Day %d · %s · %s     ₹%s%s     Money %d · Career %d · Family %d · Health %d · Peace %d" % [day + 1, DAY_NAMES[day % 7], SLOT_TIME[_slot()], _num(wallet), "  · bike" if bike else "", GameState.meters["money"], GameState.meters["career"], GameState.meters["family"], GameState.meters["health"], GameState.meters["peace"]]
+	return "Day %d · %s · %s%s     ₹%s%s     Money %d · Career %d · Family %d · Health %d · Peace %d" % [day + 1, DAY_NAMES[day % 7], SLOT_TIME[_slot()], (" · ✈ " + String(_cty()["city"])) if not abroad.is_empty() and _nri() else "", _num(wallet), "  · bike" if bike else "", GameState.meters["money"], GameState.meters["career"], GameState.meters["family"], GameState.meters["health"], GameState.meters["peace"]]
 
 
 func _num(v: float) -> String:
@@ -1492,6 +1496,8 @@ func _check_consequences() -> void:
 		var cd: Dictionary = c
 		if done.has(cd["id"]) or not fd.has(cd["flag"]):
 			continue
+		if cd.get("only_nri", false) and not _nri():
+			continue
 		if day >= int(fd[cd["flag"]]) + int(cd["after_days"]):
 			_deliver(cd)
 			return
@@ -1526,6 +1532,12 @@ func _consequence_pick(c: Dictionary, o: Dictionary) -> void:
 		wallet += float(o["wallet"])
 	for k in o.get("profile", {}):
 		GameState.profile[k] = o["profile"][k]
+	if o.has("nre"):
+		_money()["nre"] = float(_money()["nre"]) + float(o["nre"])
+	if o.get("nri_accounts", false):
+		_open_nri_accounts()
+	if o.get("abroad_choice", false):
+		_abroad_choice.call_deferred("Vikram's offer stands. TechNova has teams in five countries.")
 	for f in o.get("flags", []):
 		GameState.flags[f] = true
 	_record_flag_days(o.get("flags", []))
@@ -1731,6 +1743,11 @@ func _outgoings() -> Array:
 
 func _monthly_spend() -> float:
 	var t := 0.0
+	if _nri():
+		for o in _outgoings_abroad():
+			if String(o[2]) == "" or String(o[2]) == "life.push india":
+				t += float(o[1]) * _here_fx()
+		return t
 	for o in _outgoings():
 		if String(o[0]).begins_with("Rent") or String(o[0]).begins_with("Food") or String(o[0]).contains("EMI") or String(o[0]).begins_with("Sent"):
 			t += float(o[1])
@@ -1739,7 +1756,7 @@ func _monthly_spend() -> float:
 
 func _net_worth() -> float:
 	var m := _money()
-	return wallet + float(m["stash"]) + float(m["invest"]) + float(m["pf"])
+	return wallet + float(m["stash"]) + float(m["invest"]) + float(m["pf"]) + (_nri_worth() if not abroad.is_empty() else 0.0) + float(m.get("foreign_pension_inr", 0))
 
 
 # Goals from the answers you gave in the city.
@@ -1748,7 +1765,7 @@ func _goals() -> Array:
 	var want: Array = ["emergency"]
 	if f.has("goal_home"):
 		want.append("home")
-	if f.has("goal_abroad"):
+	if f.has("goal_abroad") and not f.has("nri") and not f.has("returned"):
 		want.append("abroad")
 	if f.has("masters_prep") or f.has("mba_prep"):
 		want.append("upskill")
@@ -1779,23 +1796,28 @@ func _plan_vs_now() -> Dictionary:
 	var rate := float(fin["mixes"][m["mix"]]["rate"])
 	var need := 0.0
 	var rows: Array = []
-	var pot := float(m["invest"])
+	var pot := float(m["invest"]) + float(m.get("nre", 0)) + float(m.get("fcnr_usd", 0)) * _fx("USD")
 	var long_goals := 0
 	for g in _goals():
 		if g["id"] != "emergency":
 			long_goals += 1
 	for g in _goals():
-		var have := float(m["stash"]) if g["id"] == "emergency" else (pot / maxf(1.0, long_goals))
+		var have := (float(m["stash"]) + float(m.get("nro", 0)) + float(m.get("local_save", 0)) * (_here_fx() if _nri() else 0.0)) if g["id"] == "emergency" else (pot / maxf(1.0, long_goals))
 		var left := maxf(0.0, float(g["amount"]) - have)
 		var per := _pmt(left, int(g["years"]), float(fin["game_costs"]["savings_rate"]) if g["id"] == "emergency" else rate)
 		need += per
 		rows.append({"label": g["label"], "amount": g["amount"], "have": have, "per": per, "years": g["years"]})
 	var doing := float(GameState.profile.get("sip", 0)) + float(m["stash_monthly"])
+	if _nri():
+		doing = (float(GameState.profile.get("sip", 0)) if GameState.flags.has("nre_open") else 0.0) + float(m["nre_monthly"]) + float(m["stash_monthly"]) * _here_fx()
 	return {"need": need, "doing": doing, "rows": rows}
 
 
 # Month end (every Saturday in the city): salary in, everything else out.
 func _month_end() -> void:
+	if _nri():
+		_month_end_abroad()
+		return
 	var m := _money()
 	var gc: Dictionary = fin["game_costs"]
 	if float(GameState.profile.get("savings", 0)) > 0:
@@ -1879,10 +1901,10 @@ func _review() -> void:
 		_close()
 		_toast("SIP is now ₹%s a month." % _num(float(GameState.profile["sip"])))])
 	opts.append(["Put ₹2,000 a month into the emergency fund (life.stash)", func():
-		_money()["stash_monthly"] = float(_money()["stash_monthly"]) + 2000
+		_money()["stash_monthly"] = float(_money()["stash_monthly"]) + (round(2000.0 / _here_fx() / 10.0) * 10.0 if _nri() else 2000.0)
 		GameState.apply_effects({"peace": 2})
 		_close()
-		_toast("Emergency fund: ₹%s a month." % _num(float(_money()["stash_monthly"])))])
+		_toast("Emergency fund: %s a month." % (_lc(float(_money()["stash_monthly"])) if _nri() else "₹" + _num(float(_money()["stash_monthly"]))))])
 	var spare := wallet - 15000.0
 	if spare >= 5000:
 		var amt: float = floor(spare / 1000.0) * 1000.0
@@ -1913,7 +1935,7 @@ func _draw_phone() -> void:
 	phone = _ui_panel(Vector2(800, 16), Vector2(440, 772), "0d1117", "58a6ff")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var m := _money()
-	var head := _label("₹ Money · %s %s" % [MONTHS[int(m["month"]) % 12], "· month %d" % int(m["month"]) if int(m["month"]) > 0 else "· first month"], 18, "e8ecf4", true)
+	var head := _label("₹ Money · %s %s%s" % [MONTHS[int(m["month"]) % 12], "· month %d" % int(m["month"]) if int(m["month"]) > 0 else "· first month", (" · " + String(_cty()["city"])) if _nri() else ""], 18, "e8ecf4", true)
 	head.position = Vector2(22, 16)
 	phone.add_child(head)
 	var nw := _label("Net worth ₹%s   ·   wallet ₹%s" % [_num(_net_worth()), _num(wallet)], 14, "7ee0a1", false)
@@ -1922,7 +1944,10 @@ func _draw_phone() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.position = Vector2(18, 76)
 	phone.add_child(tabs)
-	for t in [["month", "This month"], ["goals", "Goals"], ["log", "History"]]:
+	var tablist: Array = [["month", "This month"], ["goals", "Goals"], ["log", "History"]]
+	if _nri() or GameState.flags.has("returned"):
+		tablist.append(["india", "India 🇮🇳" if _nri() else "NRI"])
+	for t in tablist:
 		var b := _ui_btn(("● " if phone_tab == t[0] else "") + String(t[1]), 15)
 		var id: String = t[0]
 		b.pressed.connect(func():
@@ -1937,7 +1962,12 @@ func _draw_phone() -> void:
 	phone.add_child(body)
 	match phone_tab:
 		"month":
-			_phone_month(body)
+			if _nri():
+				_phone_month_abroad(body)
+			else:
+				_phone_month(body)
+		"india":
+			_phone_india(body)
 		"goals":
 			_phone_goals(body)
 		"log":
@@ -1964,8 +1994,8 @@ func _row(body: Control, left: String, right: String, c := "e8ecf4", sz := 14, c
 	return h
 
 
-func _stepper(h: HBoxContainer, get_v: Callable, set_v: Callable) -> void:
-	for d in [-1000, 1000]:
+func _stepper(h: HBoxContainer, get_v: Callable, set_v: Callable, step := 1000) -> void:
+	for d in [-step, step]:
 		var b := _ui_btn("−" if d < 0 else "+", 14)
 		b.custom_minimum_size = Vector2(30, 24)
 		var dd: int = d
@@ -2086,6 +2116,371 @@ func _phone_log(body: VBoxContainer) -> void:
 		_row(body, "Investments last month", "%s%.1f%%" % ["+" if pct >= 0 else "", pct], "7ee0a1" if pct >= 0 else "ff7b72", 13)
 
 
+# ================================================================ 7. Working abroad (NRI) · life.checkout <country> · life.remote add
+
+var abroad: Dictionary = {}
+var force_abroad := false
+
+
+func _nri() -> bool:
+	return bool(_money().get("nri", false))
+
+
+func _cty() -> Dictionary:
+	return abroad["countries"].get(String(_money().get("country", "")), {})
+
+
+func _fx(cur: String) -> float:
+	var fx: Dictionary = _money()["fx"]
+	return float(fx.get(cur, fin["fx_to_inr"].get(cur, 1.0)))
+
+
+func _here_fx() -> float:
+	return _fx(String(_cty().get("currency", "INR")))
+
+
+func _lc(v: float) -> String:
+	return String(_cty().get("symbol", "₹")) + _num(round(v))
+
+
+func _nri_ready() -> void:
+	var f := FileAccess.open("res://data/abroad.json", FileAccess.READ)
+	abroad = JSON.parse_string(f.get_as_text())
+	var m := _money()
+	for k in ["nre", "nro", "fcnr_usd", "nre_monthly", "local_save", "local_pension", "months_abroad", "fx_start"]:
+		if not m.has(k):
+			m[k] = 0.0
+	if not m.has("fx"):
+		m["fx"] = (fin["fx_to_inr"] as Dictionary).duplicate()
+	if not m.has("nri"):
+		m["nri"] = false
+		m["country"] = ""
+	force_abroad = OS.get_cmdline_user_args().has("--abroad")
+
+
+func _tax_slabs(income: float, slabs: Array) -> float:
+	var lo := 0.0
+	var t := 0.0
+	for s in slabs:
+		var hi := float(s[0])
+		if income > lo:
+			t += (minf(income, hi) - lo) * float(s[1])
+		lo = hi
+	return t
+
+
+# Monthly salary slip in local currency.
+func _slip_abroad() -> Dictionary:
+	var c := _cty()
+	var gross := float(GameState.profile.get("salary_local", c["salary"]))
+	var y := gross * 12.0
+	var pen: Dictionary = c["pension"]
+	var pension := gross * float(pen["employee"])
+	var tax := 0.0
+	var social := 0.0
+	match String(c["tax"]["type"]):
+		"slabs":
+			tax = _tax_slabs(y - float(c["tax"]["deduction"]) - (pension * 12.0 if String(c["currency"]) == "SGD" else 0.0), c["tax"]["slabs"])
+			if String(c["currency"]) == "EUR":
+				social = pension
+				pension = gross * 0.093
+				social -= pension
+				tax = _tax_slabs(y - float(c["tax"]["deduction"]) - (social + pension) * 12.0 * 0.6, c["tax"]["slabs"])
+		"us":
+			var u: Dictionary = abroad["us_tax"]
+			tax = _tax_slabs(y - float(u["deduction"]) - pension * 12.0, u["slabs"])
+			social = y * float(u["fica"])
+		"uk":
+			var k: Dictionary = abroad["uk_tax"]
+			tax = _tax_slabs(maxf(0.0, y - float(k["allowance"])), k["slabs"])
+			social = (clampf(y, float(k["ni_pt"]), float(k["ni_uel"])) - float(k["ni_pt"])) * float(k["ni_main"]) + maxf(0.0, y - float(k["ni_uel"])) * float(k["ni_upper"])
+	tax = round(tax / 12.0)
+	social = round(social / 12.0)
+	pension = round(pension)
+	return {"gross": gross, "tax": tax, "social": social, "pension": pension, "net": gross - tax - social - pension, "employer": round(gross * float(pen["employer"]))}
+
+
+# Monthly money going out while abroad, as [label, local amount, command, rupees or -1].
+func _outgoings_abroad() -> Array:
+	var c := _cty()
+	var p := GameState.profile
+	var m := _money()
+	var fx := _here_fx()
+	var out: Array = []
+	out.append(["Rent in %s" % c["city"], float(c["rent"]), "", -1.0])
+	out.append(["Food, travel and bills", float(c["living"]), "", -1.0])
+	if int(m["emi_left"]) > 0:
+		out.append(["Phone EMI in India (%d left)" % int(m["emi_left"]), float(p.get("emi_personal", 4000)) / fx, "", float(p.get("emi_personal", 4000))])
+	if int(m["loan_left"]) > 0:
+		out.append(["Personal loan EMI (%d left)" % int(m["loan_left"]), float(fin["game_costs"]["loan_emi"]) / fx, "", float(fin["game_costs"]["loan_emi"])])
+	out.append(["Sent home to parents", float(p.get("sent_home", 0)) / fx, "life.push india", float(p.get("sent_home", 0))])
+	out.append(["Into your NRE account", float(m["nre_monthly"]) / fx, "life.push nre", float(m["nre_monthly"])])
+	var sip := float(p.get("sip", 0)) if GameState.flags.has("nre_open") else 0.0
+	out.append(["India index fund SIP%s" % ("" if GameState.flags.has("nre_open") else " (paused: KYC)"), sip / fx, "life.add", sip])
+	out.append(["Emergency fund here", float(m["stash_monthly"]), "life.stash", -1.0])
+	return out
+
+
+func _nri_worth() -> float:
+	var m := _money()
+	return float(m["nre"]) + float(m["nro"]) + float(m["fcnr_usd"]) * _fx("USD") + (float(m["local_save"]) + float(m["local_pension"])) * _here_fx()
+
+
+func _month_end_abroad() -> void:
+	var m := _money()
+	var ind: Dictionary = abroad["india"]
+	var c := _cty()
+	var fx: Dictionary = m["fx"]
+	for cur in fx:
+		if cur != "INR" and not String(cur).begins_with("_"):
+			fx[cur] = float(fx[cur]) * (1.0 + float(ind["rupee_drift_per_year"]) / 12.0 + randf_range(-0.008, 0.008))
+	var hf := _here_fx()
+	var slip := _slip_abroad()
+	var outs := _outgoings_abroad()
+	var total := 0.0
+	for o in outs:
+		total += float(o[1])
+	var left := float(slip["net"]) - total
+	var mix := String(m["mix"])
+	var gc: Dictionary = fin["game_costs"]
+	var ret := float(fin["mixes"][mix]["rate"]) / 1200.0 + randf_range(-float(gc["volatility"][mix]), float(gc["volatility"][mix]))
+	var sip := float(GameState.profile.get("sip", 0)) if GameState.flags.has("nre_open") else 0.0
+	m["invest"] = round(float(m["invest"]) * (1.0 + ret) + sip)
+	m["nre"] = round(float(m["nre"]) * (1.0 + float(ind["nre_rate"]) / 1200.0) + float(m["nre_monthly"]))
+	m["nro"] = round(float(m["nro"]) * (1.0 + float(ind["nro_rate"]) * (1.0 - float(ind["nro_tds"])) / 1200.0))
+	m["fcnr_usd"] = float(m["fcnr_usd"]) * (1.0 + float(ind["fcnr_rate"]) / 1200.0)
+	m["local_save"] = round(float(m["local_save"]) * 1.0025 + float(m["stash_monthly"]))
+	m["local_pension"] = round(float(m["local_pension"]) * 1.004 + float(slip["pension"]) + float(slip["employer"]))
+	if String(c["currency"]) == "EUR":
+		m["local_pension"] = float(m["local_pension"]) + float(slip["pension"])
+	for k in ["emi_left", "loan_left"]:
+		if int(m[k]) > 0:
+			m[k] = int(m[k]) - 1
+	wallet += left * hf
+	var note := ""
+	if wallet < 0:
+		var take := minf(float(m["local_save"]) * hf, -wallet)
+		m["local_save"] = float(m["local_save"]) - take / hf
+		wallet += take
+		note = " Short this month: %s taken from your emergency fund." % _lc(take / hf)
+		GameState.apply_effects({"money": -3, "peace": -2})
+	m["months_abroad"] = float(m["months_abroad"]) + 1.0
+	m["month"] = int(m["month"]) + 1
+	m["last"] = {"slip": slip, "outs": outs, "left": left, "ret": ret, "month": int(m["month"])}
+	(m["history"] as Array).append({"month": int(m["month"]), "worth": _net_worth(), "wallet": wallet, "stash": m["stash"], "invest": m["invest"], "pf": m["pf"]})
+	Sfx.play("confirm")
+	if auto:
+		print("  MONTH %d abroad %s net %s left %s fx %.2f nre %s worth %s" % [int(m["month"]), c["label"], slip["net"], round(left), hf, _num(float(m["nre"])), _num(_net_worth())])
+	_toast("Month end in %s! Salary %s in; %s (₹%s) left after bills.%s  Press M." % [c["city"], _lc(slip["net"]), _lc(left), _num(round(left * hf)), note], 5.0)
+	_unlock("nri")
+	if _net_worth() >= 100000:
+		_unlock("first_lakh")
+	if int(m["month"]) % 3 == 0:
+		_review.call_deferred()
+	_refresh_hud()
+
+
+# life.checkout <country>: choose where to move.
+func _abroad_choice(intro := "") -> void:
+	var opts: Array = []
+	for id in ["singapore", "uae", "germany", "uk", "usa"]:
+		var c: Dictionary = abroad["countries"][id]
+		var inr := float(c["salary"]) * _fx(String(c["currency"]))
+		var cid: String = id
+		opts.append(["%s · %s%s a month (about ₹%s lakh)" % [c["label"], c["symbol"], _num(float(c["salary"])), "%.1f" % (inr / 100000.0)], func(): _move_abroad(cid)])
+	opts.append(["Stay in Pune", func():
+		_close()
+		_toast("Pune it is. Raju's chai is not available in Berlin anyway.")])
+	_open("life.checkout <country> · job offers abroad", (intro + "\n" if intro != "" else "") + "Pick a country. Pay looks huge in rupees, but rent, tax and living costs are paid in the local currency too.", opts)
+
+
+func _move_abroad(id: String) -> void:
+	_close()
+	var m := _money()
+	var c: Dictionary = abroad["countries"][id]
+	m["nri"] = true
+	m["country"] = id
+	m["months_abroad"] = 0.0
+	m["fx_start"] = _fx(String(c["currency"]))
+	m["stash_monthly"] = 0.0
+	GameState.profile["india_salary"] = GameState.profile.get("salary", 0)
+	GameState.profile["salary_local"] = c["salary"]
+	GameState.profile["country"] = c["label"]
+	GameState.flags["nri"] = true
+	GameState.flags["moved_" + id] = true
+	_record_flag_days(["nri"])
+	GameState.apply_effects({"career": 8, "money": 6, "family": -8, "peace": -3})
+	Sfx.play("confirm")
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(fade)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.6)
+	tw.tween_callback(func(): _toast("✈  You moved to %s! Your first salary there lands on Saturday. Press M to see your new money app." % c["city"], 6.0))
+	tw.tween_property(fade, "color:a", 0.0, 0.8)
+	tw.tween_callback(fade.queue_free)
+	_refresh_hud()
+
+
+# life.remote add nre nro: set up NRI banking.
+func _open_nri_accounts() -> void:
+	var m := _money()
+	GameState.flags["nre_open"] = true
+	GameState.flags["nro_converted"] = true
+	if float(m["stash"]) > 0:
+		m["nro"] = float(m["nro"]) + float(m["stash"])
+		m["stash"] = 0.0
+	if float(m["nre_monthly"]) <= 0:
+		m["nre_monthly"] = maxf(10000.0, round(float(_slip_abroad()["net"]) * _here_fx() * 0.2 / 5000.0) * 5000.0) if _nri() else 10000.0
+	_unlock("remote")
+
+
+func _to_fcnr(inr: float) -> void:
+	var m := _money()
+	if float(m["nre"]) < inr:
+		return
+	m["nre"] = float(m["nre"]) - inr
+	m["fcnr_usd"] = float(m["fcnr_usd"]) + inr / _fx("USD")
+	_toast("₹%s moved into an FCNR deposit: $%s at %s%%, tax-free and safe from rupee swings." % [_num(inr), _num(round(inr / _fx("USD"))), str(abroad["india"]["fcnr_rate"])], 4.0)
+
+
+# life.checkout india: move back home.
+func _return_india() -> void:
+	var m := _money()
+	var c := _cty()
+	var hf := _here_fx()
+	var brought := float(m["local_save"]) * hf
+	var pension_note := String(c["on_return"])
+	if String(c["currency"]) == "AED":
+		brought += float(m["local_pension"]) * hf
+		m["local_pension"] = 0.0
+	m["stash"] = float(m["stash"]) + brought
+	m["local_save"] = 0.0
+	m["foreign_pension_inr"] = float(m["local_pension"]) * hf
+	m["local_pension"] = 0.0
+	m["returned_from"] = m["country"]
+	m["nri"] = false
+	m["stash_monthly"] = 0.0
+	var back := maxf(float(GameState.profile.get("india_salary", 50000)) * 1.6, 90000.0)
+	GameState.profile["salary"] = round(back / 1000.0) * 1000.0
+	GameState.profile["country"] = "India"
+	GameState.flags.erase("nri")
+	GameState.flags["returned"] = true
+	_record_flag_days(["returned"])
+	GameState.apply_effects({"family": 12, "peace": 6, "money": -4})
+	_unlock("homecoming")
+	_close()
+	_open("Welcome home · life.checkout india", "You are back in Pune with a ₹%s a month job. %s brought home as savings.\n%s\nYou are RNOR for now: %s" % [_num(float(GameState.profile["salary"])), "₹" + _num(round(brought)), pension_note, "money you earn abroad (like FCNR interest) isn't taxed in India for a while."], [["Hug Mummy and Papa", _close]])
+	if phone and is_instance_valid(phone):
+		_draw_phone()
+	_refresh_hud()
+
+
+func _phone_month_abroad(body: VBoxContainer) -> void:
+	var c := _cty()
+	var slip := _slip_abroad()
+	var hf := _here_fx()
+	var pen: Dictionary = c["pension"]
+	_row(body, "SALARY SLIP · %s · 1 %s = ₹%.2f" % [c["city"], c["currency"], hf], "", "58a6ff", 12)
+	_row(body, "Gross salary", _lc(slip["gross"]))
+	_row(body, "Income tax", "−" + _lc(slip["tax"]) if slip["tax"] > 0 else "none", "8b949e")
+	if slip["social"] > 0:
+		_row(body, "Social security / insurance", "−" + _lc(slip["social"]), "8b949e")
+	if slip["pension"] > 0:
+		_row(body, String(pen["name"]), "−" + _lc(slip["pension"]), "8b949e")
+	_row(body, "In hand", "%s  (₹%s)" % [_lc(slip["net"]), _num(round(slip["net"] * hf))], "7ee0a1")
+	var pl := _label(String(pen["note"]), 11, "8b949e", false)
+	pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pl.custom_minimum_size = Vector2(390, 0)
+	body.add_child(pl)
+	_row(body, "WHERE IT GOES  (− / + to change)", "", "58a6ff", 12)
+	var total := 0.0
+	var p := GameState.profile
+	var m := _money()
+	for o in _outgoings_abroad():
+		total += float(o[1])
+		var cmd := String(o[2])
+		var shown := _lc(float(o[1])) if float(o[3]) < 0 else "₹" + _num(float(o[3]))
+		var h := _row(body, String(o[0]), shown, "e8ecf4", 13, cmd)
+		match cmd:
+			"life.add":
+				_stepper(h, func(): return float(p.get("sip", 0)), func(v): p["sip"] = v)
+			"life.push india":
+				_stepper(h, func(): return float(p.get("sent_home", 0)), func(v): p["sent_home"] = v, 5000)
+			"life.push nre":
+				_stepper(h, func(): return float(m["nre_monthly"]), func(v): m["nre_monthly"] = v, 10000)
+			"life.stash":
+				_stepper(h, func(): return float(m["stash_monthly"]), func(v): m["stash_monthly"] = v, 100)
+	var left := float(slip["net"]) - total
+	_row(body, "Left to spend", "%s  (₹%s)" % [_lc(left), _num(round(left * hf))], "7ee0a1" if left >= 0 else "ff7b72", 15)
+	_row(body, "Local investing: " + String(c["local_invest"]), "", "8b949e", 11)
+
+
+func _phone_india(body: VBoxContainer) -> void:
+	var m := _money()
+	var ind: Dictionary = abroad["india"]
+	if _nri():
+		var c := _cty()
+		_row(body, "YOUR INDIA ACCOUNTS  (life.remote -v)", "", "58a6ff", 12)
+		if not GameState.flags.has("nre_open"):
+			_row(body, "You are an NRI now. Your resident savings", "", "f2d58a", 13)
+			_row(body, "account must become NRO, and you need an NRE", "", "f2d58a", 13)
+			_row(body, "account for money you earn abroad.", "", "f2d58a", 13)
+			var b := _ui_btn("life.remote add nre nro  ·  open NRI accounts", 14)
+			b.pressed.connect(func():
+				_open_nri_accounts()
+				Sfx.play("confirm")
+				_draw_phone())
+			body.add_child(b)
+		else:
+			_row(body, "NRE · earnings from abroad", "₹" + _num(float(m["nre"])))
+			_row(body, "   %s%% · interest tax-free in India · can go back abroad" % str(ind["nre_rate"]), "", "8b949e", 11)
+			_row(body, "NRO · your old Indian savings", "₹" + _num(float(m["nro"])))
+			_row(body, "   interest taxed in India (about 30% TDS)", "", "8b949e", 11)
+			_row(body, "FCNR · deposit kept in US dollars", "$%s (₹%s)" % [_num(round(float(m["fcnr_usd"]))), _num(round(float(m["fcnr_usd"]) * _fx("USD")))])
+			_row(body, "   %s%% in dollars · tax-free · no rupee risk" % str(ind["fcnr_rate"]), "", "8b949e", 11)
+			if float(m["nre"]) >= 50000:
+				var b := _ui_btn("Move ₹50,000 from NRE to FCNR", 13)
+				b.pressed.connect(func():
+					_to_fcnr(50000)
+					Sfx.play("click")
+					_draw_phone())
+				body.add_child(b)
+		_row(body, "", "")
+		_row(body, "ABROAD", "", "58a6ff", 12)
+		_row(body, "Emergency fund in %s" % c["city"], _lc(float(m["local_save"])))
+		_row(body, String(c["pension"]["name"]), _lc(float(m["local_pension"])))
+		_row(body, "Rupee: 1 %s = ₹%.2f (₹%.2f when you moved)" % [c["currency"], _here_fx(), float(m["fx_start"])], "", "8b949e", 12)
+		_row(body, "", "")
+		_row(body, "PLAN YOUR RETURN  (life.checkout india)", "", "58a6ff", 12)
+		var rn := _label(String(abroad["rnor"]), 11, "8b949e", false)
+		rn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rn.custom_minimum_size = Vector2(390, 0)
+		body.add_child(rn)
+		var on := _label(String(c["on_return"]), 11, "8b949e", false)
+		on.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		on.custom_minimum_size = Vector2(390, 0)
+		body.add_child(on)
+		if float(m["months_abroad"]) >= 3:
+			var b := _ui_btn("Move back to India", 14)
+			b.pressed.connect(func():
+				_open("life.checkout india", "Pack up %s and move home to Pune? Your emergency fund comes home with you; your %s stays as described." % [c["city"], c["pension"]["name"]], [["Yes, take me home", _return_india], ["Not yet", _close]]))
+			body.add_child(b)
+		else:
+			_row(body, "You can plan a return after 3 months abroad (%d so far)." % int(m["months_abroad"]), "", "8b949e", 12)
+	else:
+		_row(body, "BACK IN INDIA  ·  RNOR", "", "58a6ff", 12)
+		_row(body, "NRE (convert to a resident account)", "₹" + _num(float(m["nre"])))
+		_row(body, "NRO", "₹" + _num(float(m["nro"])))
+		_row(body, "FCNR (keep till it matures)", "$%s" % _num(round(float(m["fcnr_usd"]))))
+		_row(body, "Pension left abroad", "₹" + _num(float(m.get("foreign_pension_inr", 0))))
+		var rn := _label(String(abroad["rnor"]), 11, "8b949e", false)
+		rn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rn.custom_minimum_size = Vector2(390, 0)
+		body.add_child(rn)
+
+
 # ================================================================ automatic test of a few in-game days
 
 var dbg_t := 0.0
@@ -2107,6 +2502,14 @@ func _auto_life(delta: float) -> void:
 		_start_bugs()
 	elif s == "night":
 		_stamp("home")
+		if force_abroad and GameState.flags.has("employed"):
+			if not _nri() and not GameState.flags.has("returned"):
+				_move_abroad("singapore")
+			elif _nri() and float(_money()["months_abroad"]) >= 3:
+				_return_india()
+				_close()
+			_month_end()
+			_close()
 		_sleep()
 	elif s in ["afternoon", "evening"]:
 		var r := randf()
@@ -2135,7 +2538,7 @@ func _auto_life(delta: float) -> void:
 		_friend("rohan", 8)
 		_friend("raju", 4)
 		_advance()
-	if day >= 13:
+	if day >= (9 if force_abroad else 13):
 		print("== MONEY == months %d · net worth ₹%s · invest ₹%s · stash ₹%s · pf ₹%s · plan %s" % [int(_money()["month"]), _num(_net_worth()), _num(float(_money()["invest"])), _num(float(_money()["stash"])), _num(float(_money()["pf"])), _plan_vs_now()["need"]])
 		print("== LIFE AUTORUN == days %d · wallet ₹%s · meters %s · achievements %s · stamps %d · hearts rohan %d meera %d raju %d · consequences %s" % [day, _num(wallet), GameState.meters, GameState.flags["ach3d"], (GameState.flags["stamps3d"] as Array).size(), _hearts("rohan"), _hearts("meera"), _hearts("raju"), GameState.flags["conseq_done"]])
 		get_tree().quit()
@@ -2380,7 +2783,11 @@ func _interact() -> void:
 			if not GameState.flags.has("employed"):
 				_toast("Security: \"Visitor? Meet Ms. Kapoor from HR outside first.\"")
 			elif day % 7 < 5 and sl in ["morning", "work"] and not GameState.flags.has("worked_%d" % day):
-				_open("TechNova IT Park", "Badge in. Coffee. Standup in 5 minutes. Ready for today's bugs?", [["Start work (mini-game)", _start_bugs], ["Not yet", _close]])
+				var oo: Array = [["Start work (mini-game)", _start_bugs]]
+				if not _nri() and not GameState.flags.has("returned") and int(_money()["month"]) >= 1:
+					oo.append(["Ask HR about jobs abroad (life.checkout <country>)", func(): _abroad_choice()])
+				oo.append(["Not yet", _close])
+				_open("TechNova IT Park", "Badge in. Coffee. Standup in 5 minutes. Ready for today's bugs?", oo)
 			else:
 				_toast("Office is quiet now. Come back on a workday morning.")
 		"turf":
@@ -2679,7 +3086,7 @@ func _take_shot() -> void:
 			_friend("rohan", 50)
 			_friend("raju", 25)
 			_toggle_journal()
-		"money", "goals", "history", "review":
+		"money", "goals", "history", "review", "nri_month", "nri_india", "nri_offer", "nri_back":
 			var pr := GameState.profile
 			for k in {"salary": 75000, "company_type": "Product", "role": "Developer", "rent": 12000, "living": 9000, "sent_home": 5000, "sip": 3000, "health_insurance": true}.keys():
 				pr[k] = {"salary": 75000, "company_type": "Product", "role": "Developer", "rent": 12000, "living": 9000, "sent_home": 5000, "sip": 3000, "health_insurance": true}[k]
@@ -2696,8 +3103,30 @@ func _take_shot() -> void:
 			player.position = Vector3(-10.5, 0.3, -12)
 			cam_yaw = 0.5
 			cam_pitch = -0.2
-			phone_tab = {"money": "month", "goals": "goals", "history": "log", "review": "month"}[shot]
-			if shot == "review":
+			phone_tab = {"money": "month", "goals": "goals", "history": "log", "review": "month", "nri_month": "month", "nri_india": "india", "nri_offer": "month", "nri_back": "india"}[shot]
+			if shot.begins_with("nri"):
+				for fl in ["goal_abroad", "onsite_soon"]:
+					GameState.flags[fl] = true
+				if shot != "nri_offer":
+					_move_abroad("singapore")
+					_open_nri_accounts()
+					_money()["stash_monthly"] = 300.0
+					for i in 4:
+						_month_end()
+						wallet -= 30000
+					_to_fcnr(50000)
+				for c in overlay.get_children():
+					c.queue_free()
+				if shot == "nri_back":
+					_return_india()
+				else:
+					_close.call_deferred()
+			if shot == "nri_offer":
+				_abroad_choice.call_deferred()
+			elif shot == "nri_back":
+				_close.call_deferred()
+				_toggle_phone.call_deferred()
+			elif shot == "review":
 				_review.call_deferred()
 			else:
 				_toggle_phone()

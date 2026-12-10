@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.5-preview | (next commit) |
 | v2.4-preview | 51b22b5 |
 | v2.3-preview | d3ef295 |
 | v2.2-preview | 3933601 |
@@ -26,6 +27,40 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.5-preview — working abroad as an NRI (10 Dec 2026)
+- **Move abroad (`life.checkout <country>`):** say yes to Vikram's onsite and he offers a transfer. You can also ask HR at the office after your first month. There are five offers:
+  - Singapore: S$7,500
+  - Dubai: AED 22,000
+  - Germany: €5,200
+  - London: £4,800
+  - Austin, Texas: $10,500
+- **Local salary slip in the Money app,** using each country's 2026 rules (`data/abroad.json`):
+  - Singapore resident tax rates, with no CPF on an Employment Pass.
+  - The UAE: no income tax, plus an end-of-service gratuity.
+  - Germany: income tax and about 21% social insurance.
+  - The UK: income tax, National Insurance and a workplace pension.
+  - The US: federal tax, FICA and a 401(k).
+  - Each slip shows pay in the local currency and in rupees.
+- **NRI banking (`life.remote add nre nro`):**
+  - Your resident savings account becomes NRO, and you open an NRE account for money you earn abroad.
+  - You can move money from NRE into an FCNR deposit in dollars.
+  - Interest: NRE 6.25% tax-free, NRO taxed about 30%, FCNR 4.7% in USD.
+  - The rupee drifts about 3% a year with monthly swings.
+  - Money you send home (`life.push india`) and your monthly NRE transfer (`life.push nre`) are set with − / +.
+- **New India tab** showing your India accounts, savings and pension abroad, the exchange rate since you moved, and how to plan your return.
+- **Coming home (`life.checkout india`), after 3 months abroad or more:**
+  - Your savings abroad come home with you; the UAE gratuity is paid out.
+  - Pensions follow each country's rules.
+  - You return as RNOR to an Indian job paying more than before.
+  - A CA uncle helps convert your NRE account.
+- **New events:**
+  - The bank asks you to convert to NRO and update your KYC; ignore it and your account freezes.
+  - The rupee hits a record low.
+  - Diwali flight home or not.
+  - Paperwork after you come back.
+- **3 new achievements:** first salary abroad, NRI accounts opened, and Homecoming.
+- **Known gap:** the city is still Pune while you live abroad; maps for the foreign cities are on the TODO list.
 
 ## v2.4-preview — Money app on your phone (10 Dec 2026)
 - **Money app (press M, or use the Bank ATM):** three tabs.

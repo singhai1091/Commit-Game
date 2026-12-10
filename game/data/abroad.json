@@ -1,0 +1,61 @@
+{
+ "as_of": "December 2026",
+ "note": "Game estimates for a developer with 3-5 years of experience. Tax and pension rules researched December 2026 and simplified (single person, no reliefs except where stated). Salaries, rents and living costs are rough game numbers. Update before each release. Not financial or tax advice.",
+ "sources": [
+  {"what": "Singapore resident tax rates from YA 2024 (0% on first S$20,000, top rate 24%)", "url": "https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates"},
+  {"what": "CPF 2026: 20% employee + 17% employer for age 55 and below (citizens and PRs; not Employment Pass holders)", "url": "https://www.cpf.gov.sg/member/infohub/educational-resources/new-cpf-contribution-rates-for-senior-workers"},
+  {"what": "UK 2026/27: personal allowance £12,570, 20% to £50,270, 40% to £125,140, 45% above", "url": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"},
+  {"what": "UK employee National Insurance thresholds 2026/27 (PT £12,570, UEL £50,270)", "url": "https://www.cipp.org.uk/resources/news/frozen-thresholds-continue-to-drive-fiscal-drag.html"},
+  {"what": "US 2026 federal brackets (10% to $12,400, 12% to $50,400), standard deduction $16,100", "url": "https://www.ameripriseadvisors.com/ryan.johnson/perspectives/2026-key-financial-data-everything-investors-need-to-know"},
+  {"what": "US 401(k) employee limit $24,500 in 2026", "url": "https://www.ntu.org/foundation/tax-page/what-are-federal-income-tax-rates-for-2025-and-2026"},
+  {"what": "Germany 2026 social insurance: pension 18.6%, unemployment 2.6%, health 14.6% + about 2.9%, care 3.6% (4.2% childless), shared with employer", "url": "https://www.gtai.de/social-security"},
+  {"what": "SBI NRE FD about 6.25% (1-2 years)", "url": "https://www.policybazaar.com/investment-plans/nri/sbi-nre-fd-rates"},
+  {"what": "SBI FCNR USD about 4.7% (1 year)", "url": "https://www.policybazaar.com/fd-interest-rates/state-bank-of-india-fd-rates/fcnr/"}
+ ],
+ "india": {"nre_rate": 6.25, "nro_rate": 6.25, "nro_tds": 0.30, "fcnr_rate": 4.7, "rupee_drift_per_year": 0.03},
+ "countries": {
+  "singapore": {
+   "label": "Singapore", "city": "Singapore", "currency": "SGD", "symbol": "S$",
+   "salary": 7500, "rent": 2200, "living": 1200,
+   "tax": {"type": "slabs", "deduction": 1000, "slabs": [[20000, 0.0], [30000, 0.02], [40000, 0.035], [80000, 0.07], [120000, 0.115], [160000, 0.15], [200000, 0.18], [240000, 0.19], [280000, 0.195], [320000, 0.20], [500000, 0.22], [1000000, 0.23], [999999999, 0.24]]},
+   "pension": {"name": "CPF", "employee": 0.0, "employer": 0.0, "note": "No CPF on an Employment Pass. If you become a PR, CPF starts (20% from you, 17% from your employer)."},
+   "local_invest": "Singapore index ETF or SRS account",
+   "on_return": "Employment Pass holders have no CPF to withdraw. Your Singapore bank and brokerage accounts can stay open, but tell them your new address."
+  },
+  "uae": {
+   "label": "Dubai (UAE)", "city": "Dubai", "currency": "AED", "symbol": "AED ",
+   "salary": 22000, "rent": 6000, "living": 3500,
+   "tax": {"type": "none"},
+   "pension": {"name": "Gratuity", "employee": 0.0, "employer": 0.0575, "note": "No income tax and no pension scheme for expats. Instead, end-of-service gratuity: about 21 days of basic pay per year for the first 5 years, paid when you leave."},
+   "local_invest": "No tax on salary, so most NRIs send savings home or invest globally",
+   "on_return": "Collect your end-of-service gratuity before you fly. Close or keep your UAE bank account; unpaid credit cards can become a legal problem there."
+  },
+  "germany": {
+   "label": "Germany", "city": "Berlin", "currency": "EUR", "symbol": "€",
+   "salary": 5200, "rent": 1300, "living": 900,
+   "tax": {"type": "slabs", "deduction": 1230, "slabs": [[12348, 0.0], [17800, 0.19], [69900, 0.30], [277800, 0.42], [999999999, 0.45]]},
+   "pension": {"name": "State pension + insurance", "employee": 0.208, "employer": 0.093, "note": "About 21% goes to pension, health, care and unemployment insurance. The pension part (9.3% + 9.3% from your employer) builds a German state pension."},
+   "local_invest": "ETF savings plan (Sparplan)",
+   "on_return": "Non-EU citizens can ask for a refund of their own pension contributions 24 months after leaving the EU, if they paid less than 5 years. Otherwise the German pension is paid at retirement age, even in India."
+  },
+  "uk": {
+   "label": "United Kingdom", "city": "London", "currency": "GBP", "symbol": "£",
+   "salary": 4800, "rent": 1900, "living": 900,
+   "tax": {"type": "uk"},
+   "pension": {"name": "Workplace pension", "employee": 0.05, "employer": 0.03, "note": "Auto-enrolment: 5% from you and 3% from your employer. National Insurance is 8% between £12,570 and £50,270, 2% above."},
+   "local_invest": "Stocks and Shares ISA (tax-free growth)",
+   "on_return": "Your workplace pension stays invested in the UK. You can usually take it from age 55 (57 from 2028); you can transfer it only to a recognised overseas scheme."
+  },
+  "usa": {
+   "label": "United States", "city": "Austin, Texas", "currency": "USD", "symbol": "$",
+   "salary": 10500, "rent": 1700, "living": 1400,
+   "tax": {"type": "us"},
+   "pension": {"name": "401(k)", "employee": 0.06, "employer": 0.04, "note": "You put 6% into your 401(k) and your employer matches 4%. Texas has no state income tax. Social Security (6.2%) and Medicare (1.45%) come out of every pay cheque."},
+   "local_invest": "401(k) plus an index fund in a brokerage account",
+   "on_return": "Your 401(k) stays invested in the US. Withdrawing before age 59½ usually costs a 10% penalty plus tax, so most returning NRIs leave it to grow."
+  }
+ },
+ "us_tax": {"deduction": 16100, "slabs": [[12400, 0.10], [50400, 0.12], [105700, 0.22], [201775, 0.24], [256225, 0.32], [640600, 0.35], [999999999, 0.37]], "fica": 0.0765},
+ "uk_tax": {"allowance": 12570, "slabs": [[37700, 0.20], [125140, 0.40], [999999999, 0.45]], "ni_main": 0.08, "ni_upper": 0.02, "ni_pt": 12570, "ni_uel": 50270},
+ "rnor": "When you come back, you are usually 'RNOR' (Resident but Not Ordinarily Resident) if you were an NRI in 9 of the previous 10 years, or spent 729 days or less in India in the previous 7 years. While RNOR, money you earn abroad (like FCNR interest or foreign pension growth) is not taxed in India."
+}

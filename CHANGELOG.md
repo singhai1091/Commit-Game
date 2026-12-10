@@ -6,7 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
-| v2.4-preview | (next commit) |
+| v2.4-preview | 51b22b5 |
 | v2.3-preview | d3ef295 |
 | v2.2-preview | 3933601 |
 | v2.1-preview | a8180b6 |

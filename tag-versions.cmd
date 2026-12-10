@@ -16,5 +16,6 @@ git tag -a v2.0-preview 20001c5 -m "v2.0-preview: 3D street corner"
 git tag -a v2.1-preview a8180b6 -m "v2.1-preview: colourful KayKit 3D city"
 git tag -a v2.2-preview 3933601 -m "v2.2-preview: questions asked in the city"
 git tag -a v2.3-preview d3ef295 -m "v2.3-preview: a living day in the 3D city"
+git tag -a v2.4-preview 51b22b5 -m "v2.4-preview: Money app on your phone"
 git push origin --tags
 pause

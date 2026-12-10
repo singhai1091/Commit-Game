@@ -142,8 +142,77 @@ func _sign(text: String, pos: Vector3, rot_y: float, color := "fbf7ef", size := 
 	l.position = pos
 	l.rotation.y = rot_y
 	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_tag3d(l, 1)
 	add_child(l)
 	return l
+
+
+# Keep floating 3D text readable: no giant text next to the camera,
+# nothing far away, and when two labels would overlap on screen only the
+# more important (then nearer) one is shown.
+func _tag3d(l: Label3D, prio: int) -> void:
+	l.add_to_group("tag3d")
+	l.set_meta("prio", prio)
+	if prio >= 2:
+		# names and "!" draw on top, so roofs and awnings never slice them in half
+		l.no_depth_test = true
+		l.render_priority = 10 + prio
+
+
+var declutter_t := 0.0
+
+func _declutter(delta: float) -> void:
+	declutter_t -= delta
+	if cam == null:
+		return
+	var items: Array = []
+	var vp := get_viewport().get_visible_rect().size
+	var focal := vp.y / (2.0 * tan(deg_to_rad(cam.fov) / 2.0))
+	if declutter_t <= 0.0:
+		declutter_t = 0.12
+		for n in get_tree().get_nodes_in_group("tag3d"):
+			var l := n as Label3D
+			if l == null or not l.is_visible_in_tree():
+				continue
+			var pos := l.global_position
+			var target := 1.0
+			var prio := int(l.get_meta("prio", 1))
+			var d := cam.global_position.distance_to(pos)
+			if cam.is_position_behind(pos) or d > (60.0 if prio == 1 else 32.0):
+				target = 0.0
+			elif (prio < 3 and d < 5.0) or d < 3.0:
+				target = 0.0
+			var c := cam.unproject_position(pos)
+			var h := float(l.font_size) * l.pixel_size * focal / maxf(d, 0.1)
+			var longest := 0
+			for line in l.text.split("\n"):
+				longest = maxi(longest, line.length())
+			var w := maxf(h * 0.6, float(longest) * h * 0.56)
+			var rect := Rect2(c - Vector2(w / 2.0, h / 2.0), Vector2(w, h)).grow(6)
+			items.append({"l": l, "prio": prio, "d": d, "rect": rect, "target": target})
+		items.sort_custom(func(a, b): return a["prio"] > b["prio"] or (a["prio"] == b["prio"] and a["d"] < b["d"]))
+		var kept: Array = []
+		for it in items:
+			if float(it["target"]) <= 0.0:
+				continue
+			var clash := false
+			for r in kept:
+				if (r as Rect2).intersects(it["rect"]):
+					clash = true
+					break
+			if clash:
+				it["target"] = 0.0
+			else:
+				kept.append(it["rect"])
+		for it in items:
+			(it["l"] as Label3D).set_meta("alpha_target", it["target"])
+	for n in get_tree().get_nodes_in_group("tag3d"):
+		var l := n as Label3D
+		if l == null:
+			continue
+		var a := lerpf(l.modulate.a, float(l.get_meta("alpha_target", 1.0)), minf(1.0, delta * 10.0))
+		l.modulate.a = a
+		l.outline_modulate.a = a
 
 
 # ================================================================ world
@@ -542,6 +611,7 @@ func _spawn_people() -> void:
 			l.outline_size = 14
 			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			l.position = Vector3(0, 2.2, 0)
+			_tag3d(l, 2)
 			ch.add_child(l)
 			interactables.append({"id": p["id"], "node": ch, "label": p["name"], "radius": 2.2, "kind": "npc"})
 		ch.set_meta("walk", p.get("walk", Vector3.ZERO))
@@ -611,6 +681,7 @@ func _refresh_markers() -> void:
 			m.outline_modulate = Color("1b2233")
 			m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			m.position = Vector3(0, 2.9, 0)
+			_tag3d(m, 3)
 			n.add_child(m)
 			markers[id] = m
 		elif not has and markers.has(id):
@@ -625,6 +696,7 @@ func _refresh_markers() -> void:
 		am.modulate = Color("f2a65a")
 		am.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		am.position = Vector3(-10.5, 3.9, -10.0)
+		_tag3d(am, 3)
 		add_child(am)
 		markers["atm"] = am
 	elif _pending_for("atm").is_empty() and markers.has("atm"):
@@ -1413,6 +1485,7 @@ func _make_dog() -> void:
 	tag.outline_size = 12
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.position = Vector3(0, 1.4, 0)
+	_tag3d(tag, 2)
 	dog.add_child(tag)
 	dog.position = Vector3(-11.5, 0.15, -12.5)
 	add_child(dog)
@@ -1451,6 +1524,7 @@ func _make_procession() -> void:
 	banner.font_size = 160
 	banner.pixel_size = 0.008
 	banner.outline_size = 24
+	_tag3d(banner, 1)
 	banner.modulate = Color("f2a65a")
 	banner.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	banner.position = Vector3(-4, 3.2, 0)
@@ -1643,7 +1717,9 @@ func _toggle_journal() -> void:
 	if journal and is_instance_valid(journal):
 		journal.queue_free()
 		journal = null
+		_side_panels(true)
 		return
+	_side_panels(false)
 	journal = _ui_panel(Vector2(190, 60), Vector2(900, 660), "0f1420", "c9a8ff")
 	var y := 20
 	var add := func(t: String, sz: int, c: String, b: bool, x: int, yy: int):
@@ -1923,6 +1999,7 @@ func _toggle_phone() -> void:
 	if phone and is_instance_valid(phone):
 		phone.queue_free()
 		phone = null
+		_side_panels(true)
 		if dialog.visible == false and minigame == "":
 			overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return
@@ -1932,6 +2009,7 @@ func _toggle_phone() -> void:
 func _draw_phone() -> void:
 	if phone and is_instance_valid(phone):
 		phone.queue_free()
+	_side_panels(false)
 	phone = _ui_panel(Vector2(800, 16), Vector2(440, 772), "0d1117", "58a6ff")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var m := _money()
@@ -2627,14 +2705,37 @@ func _toast(t: String, secs := 3.0) -> void:
 	toast.text = t
 	toast.visible = true
 	toast.modulate.a = 1.0
+	# Fit the toast into the free strip under the top bar, left of the TODAY panel
+	# (or left of the phone), wrapping long messages instead of running under panels.
+	var right := 780.0 if (phone and is_instance_valid(phone)) else 890.0
+	var room := right - 20.0
+	toast.autowrap_mode = TextServer.AUTOWRAP_OFF
+	toast.custom_minimum_size = Vector2.ZERO
 	toast.reset_size()
-	toast.position = Vector2((1280 - toast.size.x) / 2.0, 70)
+	if toast.size.x > room:
+		toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		toast.custom_minimum_size = Vector2(room, 0)
+		toast.size = Vector2(room, 0)
+		toast.reset_size()
+	toast.position = Vector2(20.0 + (room - toast.size.x) / 2.0, 64)
 	var tw := create_tween()
 	tw.tween_interval(secs)
 	tw.tween_property(toast, "modulate:a", 0.0, 0.5)
 
 
+# The top bar and TODAY panel sit where the phone opens, so hide them while it's up.
+func _side_panels(show: bool) -> void:
+	if hud:
+		hud.visible = show
+	if goals_label:
+		goals_label.visible = show
+
+
 func _open(title: String, text: String, opts: Array) -> void:
+	if phone and is_instance_valid(phone):
+		_toggle_phone()
+	if journal and is_instance_valid(journal):
+		_toggle_journal()
 	dialog.visible = true
 	dialog_title.text = title
 	dialog_text.text = text
@@ -2866,6 +2967,7 @@ func _unhandled_input(event: InputEvent) -> void:
 var frame_n := 0
 
 func _physics_process(delta: float) -> void:
+	_declutter(delta)
 	frame_n += 1
 	if minigame == "nets":
 		if mg.get("live", false):
@@ -3129,7 +3231,7 @@ func _take_shot() -> void:
 			elif shot == "review":
 				_review.call_deferred()
 			else:
-				_toggle_phone()
+				_toggle_phone.call_deferred()
 		"landlord":
 			player.position = Vector3(-21.5, 0.3, -12.5)
 			cam_yaw = 0.0

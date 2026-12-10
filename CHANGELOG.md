@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.5.1 | (next commit) |
 | v2.5-preview | a9da133 |
 | v2.4-preview | 51b22b5 |
 | v2.3-preview | d3ef295 |
@@ -27,6 +28,16 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.5.1 — no more overlapping text (10 Dec 2026)
+- **3D signs and name tags declutter themselves:**
+  - Signs fade out when you're right next to them or far away.
+  - When two labels would overlap on screen, only the more important one shows ("!" first, then names, then shop signs), or the nearer one if they're equally important.
+- **Name tags and "!" markers draw on top,** so roofs and awnings no longer cut them in half.
+- **Panels no longer cover each other:**
+  - Opening the phone or the journal hides the top bar and the TODAY panel.
+  - A conversation or review closes the phone first.
+  - Messages wrap inside the free space under the top bar instead of running under the TODAY panel.
 
 ## v2.5-preview — working abroad as an NRI (10 Dec 2026)
 - **Move abroad (`life.checkout <country>`):** say yes to Vikram's onsite and he offers a transfer. You can also ask HR at the office after your first month. There are five offers:

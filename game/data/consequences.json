@@ -1,0 +1,86 @@
+[
+ {"id": "c_emi", "flag": "phone_emi", "after_days": 3, "title": "SMS · HDFC Bank",
+  "text": "EMI of ₹4,000 debited for your new phone. Available balance is getting low, and it's only the middle of the month.",
+  "options": [
+   {"label": "Cut down on eating out this week", "effects": {"money": 3, "peace": -2}, "reply": "Maggi week it is."},
+   {"label": "Ask Papa for a little help", "effects": {"money": 3, "family": -4}, "reply": "Papa sends money but asks what you're spending on."},
+   {"label": "Sell your old phone online (+₹6,000)", "wallet": 6000, "effects": {"money": 2}, "reply": "Sold in an hour. The buyer haggled hard."}
+  ]},
+ {"id": "c_probation", "flag": "product_company", "after_days": 4, "title": "Vikram · manager",
+  "text": "Your probation review is today. Walk me through what you shipped this month.",
+  "options": [
+   {"label": "Show the features you built", "check": {"career": 45}, "effects": {"career": 6, "peace": 4}, "reply": "Vikram: \"Solid work. Probation cleared.\"", "fail_effects": {"career": -3, "peace": -5}, "fail_reply": "Vikram: \"Not enough yet. Let's extend probation by two months.\" (You needed Career 45: play more workdays.)"},
+   {"label": "Be honest that you're still learning", "effects": {"career": 1, "peace": 2}, "reply": "Vikram appreciates it and pairs you with a senior."}
+  ]},
+ {"id": "c_project", "flag": "service_company", "after_days": 4, "title": "Ms. Kapoor · HR",
+  "text": "Training is over! You're placed on a US banking project. The client wants someone for night shifts. Interested?",
+  "options": [
+   {"label": "Yes, night shift (+₹3,000 allowance a week)", "wallet": 3000, "effects": {"money": 4, "health": -5, "career": 3}, "flags": ["night_shift"], "reply": "Coffee is your new best friend."},
+   {"label": "No, day shift please", "effects": {"health": 2, "peace": 2}, "reply": "Day shift it is. Slower growth, better sleep."}
+  ]},
+ {"id": "c_surgery", "flag": "parents_depend", "after_days": 5, "title": "Amma · phone call",
+  "text": "Beta, don't worry, but Papa's knee is bad. The doctor says surgery, about ₹80,000.",
+  "options": [
+   {"label": "Use the health insurance you bought them", "requires": ["parents_insured"], "effects": {"family": 8, "peace": 6}, "reply": "Cashless approval in a day. Papa walks again in a month."},
+   {"label": "Pay from your savings", "wallet": -20000, "effects": {"family": 8, "money": -10}, "reply": "Your savings take a hit, but Papa is in good hands."},
+   {"label": "Take a personal loan", "effects": {"family": 6, "money": -4, "peace": -5}, "flags": ["personal_loan"], "reply": "Another EMI, but the surgery happens next week."}
+  ]},
+ {"id": "c_roommates", "flag": "shared_room", "after_days": 2, "title": "Your roommates · 1:30 am",
+  "text": "Your roommates are throwing a birthday party in the room. You have an 8 am client call.",
+  "options": [
+   {"label": "Join for 30 minutes, then sleep", "effects": {"peace": 3, "health": -2}, "reply": "Cake at 1:30 am. Worth it."},
+   {"label": "Ask them to keep it down", "effects": {"health": 1, "peace": -2}, "reply": "They grumble, but the music goes down."},
+   {"label": "Sleep at the office", "effects": {"career": 2, "health": -3}, "reply": "The office sofa is not as comfortable as it looks."}
+  ]},
+ {"id": "c_sip", "flag": "sip_started", "after_days": 6, "title": "App notification · Groww",
+  "text": "Markets fell 8% this week. Your SIP is showing a loss of ₹480. Panic?",
+  "options": [
+   {"label": "Stay invested, markets go up and down", "effects": {"peace": -1, "money": 5}, "flags": ["sip_held"], "reply": "Good call. Over 5+ years, dips are where SIPs buy cheap."},
+   {"label": "Stop the SIP for now", "effects": {"peace": 2, "money": -3}, "reply": "Safe for now, but you may miss the recovery."}
+  ]},
+ {"id": "c_gre", "flag": "masters_prep", "after_days": 5, "title": "Rohan · message",
+  "text": "GRE in 3 weeks, bhai! But the gang is going to Lonavala this weekend...",
+  "options": [
+   {"label": "Study all weekend", "effects": {"career": 4, "peace": -3}, "reply": "Vocab flashcards and chai. You'll thank yourself."},
+   {"label": "Go to Lonavala, study after", "effects": {"peace": 5, "career": -1}, "reply": "Chikki, rain and waterfalls. Back to books on Monday."}
+  ]},
+ {"id": "c_cat", "flag": "mba_prep", "after_days": 5, "title": "CAT coaching · mock test result",
+  "text": "Your mock CAT score: 78 percentile. The IIM cut-off is about 99.",
+  "options": [
+   {"label": "Join weekend classes (₹4,000/month)", "wallet": -4000, "effects": {"career": 3, "peace": -3}, "reply": "Back to quant every Sunday."},
+   {"label": "Give up the MBA plan for now", "effects": {"peace": 3}, "flags": ["mba_dropped"], "reply": "Not every path needs an MBA."}
+  ]},
+ {"id": "c_birthday", "flag": "relationship", "after_days": 4, "title": "Your partner · video call",
+  "text": "It's my birthday tomorrow... you remembered, right? But you also have the release tonight.",
+  "options": [
+   {"label": "Ask a teammate to cover, video call at midnight", "effects": {"family": 6, "career": -2}, "reply": "A midnight cake on video. They're smiling."},
+   {"label": "Release first, call in the morning", "effects": {"career": 3, "family": -5}, "reply": "The release goes fine. The call is a bit cold."}
+  ]},
+ {"id": "c_biodata", "flag": "arranged_search", "after_days": 3, "title": "Mummy · WhatsApp",
+  "text": "Beta, I've sent 3 biodatas. The Sharma family wants a video call on Sunday. Wear the blue shirt.",
+  "options": [
+   {"label": "Okay, I'll do the call", "effects": {"family": 6, "peace": -2}, "flags": ["met_match"], "reply": "Awkward hellos, then you both laugh about traffic. Not bad!"},
+   {"label": "Mummy, give me one more year", "effects": {"family": -4, "peace": 3}, "reply": "\"One year, and not one day more!\""}
+  ]},
+ {"id": "c_home_goal", "flag": "goal_home", "after_days": 7, "title": "Mrs. Rao · message",
+  "text": "Checking in on your home plan! Did your SIP go up with your first raise?",
+  "options": [
+   {"label": "Yes, I increased it by 10%", "effects": {"money": 5, "peace": 2}, "reply": "Wonderful. That 10% a year makes a huge difference."},
+   {"label": "Not yet...", "effects": {"peace": -1}, "reply": "Do it this month. Small steps."}
+  ]},
+ {"id": "c_near_office", "flag": "near_office", "after_days": 3, "title": "Your 1BHK · morning",
+  "text": "No commute! You wake up at 8:30 and still reach before standup.",
+  "options": [{"label": "Best decision ever", "effects": {"health": 3, "peace": 3}, "reply": "Your colleagues stuck in Hinjewadi traffic are jealous."}]},
+ {"id": "c_rent", "flag": "single_room", "after_days": 6, "title": "Mr. Deshmukh · PG owner",
+  "text": "Beta, from next month the single room is ₹13,000. Electricity costs have gone up, you know.",
+  "options": [
+   {"label": "Pay it, I like my room", "effects": {"money": -3}, "reply": "Peace and quiet stay."},
+   {"label": "Bargain for ₹12,500", "effects": {"money": -1, "peace": -1}, "reply": "He sighs. \"Okay, okay. Only for you.\""}
+  ]},
+ {"id": "c_onsite", "flag": "goal_abroad", "after_days": 6, "title": "Vikram · manager",
+  "text": "There's a 3-month onsite in Germany next quarter. I put your name forward. Interested?",
+  "options": [
+   {"label": "Yes! Start the visa process", "effects": {"career": 6, "family": -3, "money": 4}, "flags": ["onsite_soon"], "reply": "Time to learn about NRE accounts."},
+   {"label": "Not yet, family needs me here", "effects": {"family": 4, "career": -2}, "reply": "Vikram understands. There will be other chances."}
+  ]}
+]

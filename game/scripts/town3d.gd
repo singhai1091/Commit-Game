@@ -70,8 +70,9 @@ func _ready() -> void:
 	if not GameState.flags.has("answered"):
 		GameState.flags["answered"] = []
 	_build_ui()
+	_life_ready()
 	_refresh_markers()
-	_toast("WASD walk · Shift run · mouse or Q/E turn · E talk · Esc frees the mouse", 6.0)
+	_toast("WASD walk · Shift run · mouse or Q/R turn · E talk · Tab journal · Esc frees the mouse", 6.0)
 	if shot != "":
 		_take_shot.call_deferred()
 
@@ -178,8 +179,10 @@ func _environment() -> void:
 	e.fog_light_color = Color("c8dcef")
 	e.fog_density = 0.0005
 	env.environment = e
+	env_res = e
+	sky_mat = sm
 	add_child(env)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.light_energy = 0.8
 	sun.light_color = Color("fff2dd")
@@ -648,6 +651,9 @@ func _refresh_goals() -> void:
 		if ok and shown < 4:
 			lines.append("•  " + String(ed["goal"]))
 			shown += 1
+	if overlay != null:
+		for g in _daily_goals():
+			lines.push_front("•  " + String(g))
 	var done := _answered().size()
 	goals_label.text = "TODAY  (%d/%d)\n%s" % [done, encounters.size(), "\n".join(PackedStringArray(lines)) if not all_done else "•  You're all set up in Pune! Explore, play, eat."]
 	goals_label.reset_size()
@@ -675,7 +681,9 @@ func _answer(e: Dictionary, o: Dictionary) -> void:
 	var parts := GameState.apply_effects(o.get("effects", {}))
 	for fl in o.get("flags", []):
 		GameState.flags[fl] = true
+	_record_flag_days(o.get("flags", []))
 	_answered().append(e["id"])
+	_update_pay()
 	GameState.commit(String(o["label"]).to_lower())
 	_close()
 	_toast("%s   (%s)" % [String(o.get("reply", "")), ", ".join(PackedStringArray(parts))], 5.0)
@@ -685,6 +693,7 @@ func _answer(e: Dictionary, o: Dictionary) -> void:
 	if auto:
 		print("  ANSWER %s -> %s %s" % [e["id"], o["label"], parts])
 	if _answered().size() == encounters.size():
+		_unlock("settled")
 		_toast("Your life in Pune is set up! Every answer you gave will come back later. Now explore.", 6.0)
 
 
@@ -696,6 +705,1013 @@ func _check_phone(delta: float) -> void:
 	if not e.is_empty() and scene_time > float(e.get("after_seconds", 30)) * (0.05 if auto else 1.0):
 		_toast("Phone ringing...", 1.5)
 		_encounter(e)
+
+
+
+# ================================================================ 1. the day clock
+
+const WEEKDAY_SLOTS := ["morning", "work", "evening", "night"]
+const WEEKEND_SLOTS := ["morning", "afternoon", "evening", "night"]
+const SLOT_TIME := {"morning": "7:30 am", "work": "9:00 am", "afternoon": "1:00 pm", "evening": "6:30 pm", "night": "10:00 pm"}
+const DAY_NAMES := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# sun pitch, sun colour, sun energy, sky top, sky horizon, ambient energy
+const SLOT_LOOK := {
+	"morning": [-22.0, "ffd9a8", 0.75, "6fa6dc", "f3d6b4", 0.45],
+	"work": [-58.0, "fff2dd", 0.85, "4f8fd6", "bcd8f0", 0.45],
+	"afternoon": [-62.0, "fff6e8", 0.9, "4f8fd6", "bcd8f0", 0.45],
+	"evening": [-10.0, "ff9a5a", 0.65, "52507e", "f0a070", 0.38],
+	"night": [-35.0, "8fa8ff", 0.12, "0b1430", "1b2a4e", 0.18],
+}
+const STAMPS := {"home": "Sai Krupa PG", "chai": "Raju's chai stall", "restaurant": "Spice Route", "turf": "Hit-Wicket turf", "office": "TechNova IT Park", "atm": "Bank ATM", "bikes": "Sunny's Used Bikes"}
+const ACH := {
+	"first_day": "First day at work",
+	"bug_hunter": "Bug hunter: 12 bugs in one workday",
+	"chai_master": "Chai master: 12 perfect orders in a rush",
+	"hat_trick": "Hat-trick past Rohan",
+	"fifty": "Half-century at the nets",
+	"best_friend": "Best friends: 5 hearts with someone",
+	"bhidu": "Adopted Bhidu the street dog",
+	"bike": "Got your own wheels",
+	"explorer": "Explorer: all 7 Pune stamps",
+	"festival": "Danced in the Ganpati procession",
+	"week": "Survived your first week",
+	"settled": "Settled in: answered every big question",
+}
+const FRIEND_INFO := {"rohan": ["Rohan", "college friend"], "meera": ["Meera", "teammate"], "raju": ["Raju", "chai wala"]}
+
+var day := 0
+var slot := 0
+var wallet := 8000.0
+var weekly_pay := 0.0
+var sun: DirectionalLight3D
+var sky_mat: ProceduralSkyMaterial
+var env_res: Environment
+var night_lights: Array = []
+var people := {}
+var consequences: Array = []
+var overlay: Control
+var minigame := ""
+var mg := {}
+var surprise := ""
+var rain: CPUParticles3D
+var procession: Node3D
+var dog: Node3D
+var dog_follow := false
+var bike := false
+var riding := false
+var bike_node: Node3D
+var journal: Panel
+var busy_auto := 0.0
+
+
+func _life_ready() -> void:
+	var f := FileAccess.open("res://data/consequences.json", FileAccess.READ)
+	consequences = JSON.parse_string(f.get_as_text())
+	for k in ["stamps3d", "ach3d", "conseq_done"]:
+		if not GameState.flags.has(k):
+			GameState.flags[k] = []
+	if not GameState.flags.has("flag_day"):
+		GameState.flags["flag_day"] = {}
+	if not GameState.flags.has("friends3d"):
+		var fr := {}
+		for id in FRIEND_INFO:
+			fr[id] = {"pts": 10, "last": -9, "met": false}
+		GameState.flags["friends3d"] = fr
+	_update_pay()
+	_bike_stall(Vector3(33, 0, 16.5))
+	_night_lamps()
+	overlay = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(overlay)
+	_start_day()
+
+
+func _slots() -> Array:
+	return WEEKEND_SLOTS if day % 7 >= 5 else WEEKDAY_SLOTS
+
+
+func _slot() -> String:
+	var s: Array = _slots()
+	return String(s[mini(slot, s.size() - 1)])
+
+
+func _update_pay() -> void:
+	var sal := float(GameState.profile.get("salary", 0))
+	weekly_pay = round(sal * 0.85 / 4.33 / 100.0) * 100.0 if sal > 0 else 0.0
+
+
+func _start_day() -> void:
+	slot = 0
+	player.position = Vector3(-21.5, 0.3, -15.0)
+	player.velocity = Vector3.ZERO
+	var fr: Dictionary = GameState.flags["friends3d"]
+	for id in fr:
+		if bool(fr[id]["met"]) and day - int(fr[id]["last"]) > 3:
+			fr[id]["pts"] = maxi(0, int(fr[id]["pts"]) - 3)
+	if day > 0 and day % 7 == 5 and weekly_pay > 0:
+		wallet += weekly_pay
+		_toast("Payday! ₹%s credited to your account." % _num(weekly_pay), 4.0)
+	_pick_surprise()
+	_slot_changed()
+
+
+func _advance(n := 1) -> void:
+	var before := _slot()
+	slot = mini(slot + n, _slots().size() - 1)
+	var weekday := day % 7 < 5
+	var employed := GameState.flags.has("employed")
+	if weekday and employed and before == "morning" and _slot() == "work" and not GameState.flags.has("worked_%d" % day):
+		_toast("It's 9 am! Head to TechNova IT Park for work.", 4.0)
+	if weekday and employed and _slot() in ["evening", "night"] and not GameState.flags.has("worked_%d" % day):
+		GameState.flags["worked_%d" % day] = "skipped"
+		GameState.apply_effects({"career": -3})
+		_toast("You skipped work today. Vikram noticed. Career -3", 4.0)
+	_slot_changed()
+	if _slot() == "night":
+		_boss_call()
+
+
+func _slot_changed() -> void:
+	_apply_light()
+	_place_people()
+	_refresh_hud()
+	_refresh_markers()
+	_check_consequences.call_deferred()
+
+
+func _apply_light() -> void:
+	var l: Array = SLOT_LOOK[_slot()]
+	var tw := create_tween().set_parallel(true)
+	var dur := 0.01 if shot != "" else 1.2
+	tw.tween_property(sun, "rotation_degrees:x", float(l[0]), dur)
+	tw.tween_property(sun, "light_color", Color(String(l[1])),dur)
+	tw.tween_property(sun, "light_energy", float(l[2]) * (0.6 if surprise == "rain" else 1.0),dur)
+	tw.tween_property(sky_mat, "sky_top_color", Color(String(l[3])).darkened(0.35 if surprise == "rain" else 0.0),dur)
+	tw.tween_property(sky_mat, "sky_horizon_color", Color(String(l[4])).darkened(0.25 if surprise == "rain" else 0.0),dur)
+	tw.tween_property(env_res, "ambient_light_energy", float(l[5]),dur)
+	for nl in night_lights:
+		(nl as OmniLight3D).visible = _slot() in ["evening", "night"]
+
+
+func _night_lamps() -> void:
+	for ri in ROADS:
+		for rj in ROADS:
+			for off in [Vector3(4.4, 4.6, 4.4), Vector3(-4.4, 4.6, -4.4)]:
+				var ol := OmniLight3D.new()
+				ol.position = Vector3(ri * TILE, 0, rj * TILE) + off
+				ol.light_color = Color("ffcf8a")
+				ol.light_energy = 2.2
+				ol.omni_range = 12.0
+				ol.visible = false
+				add_child(ol)
+				night_lights.append(ol)
+
+
+func _sleep() -> void:
+	_close()
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(fade)
+	var l := _label("%s is over. Good night." % DAY_NAMES[day % 7], 28, "e8ecf4", true)
+	l.position = Vector2(0, 370)
+	l.size = Vector2(1280, 40)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fade.add_child(l)
+	if day % 7 == 6:
+		_unlock("week")
+	GameState.apply_effects({"health": 2})
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.02 if auto else 0.5)
+	tw.tween_callback(func():
+		day += 1
+		if day % 2 == 0:
+			GameState.advance_year()
+		_start_day())
+	tw.tween_interval(0.02 if auto else 0.8)
+	tw.tween_property(fade, "color:a", 0.0, 0.02 if auto else 0.5)
+	tw.tween_callback(fade.queue_free)
+
+
+## Where people are at each time of day.
+func _place_people() -> void:
+	var s := _slot()
+	var spots := {
+		"raju": {"night": null, "*": Vector3(-14, 0.3, -14.2)},
+		"rohan": {"morning": Vector3(-12.2, 0.3, -11.6), "work": Vector3(-12.2, 0.3, -11.6), "afternoon": Vector3(-41, 0.15, 26), "evening": Vector3(-41, 0.15, 26), "night": null},
+		"meera": {"work": Vector3(23, 0.3, 19.5), "morning": Vector3(23, 0.3, 19.5), "evening": Vector3(18.5, 0.15, -17.5), "afternoon": Vector3(18.5, 0.15, -17.5), "night": null},
+		"hr": {"night": null, "*": Vector3(29.5, 0.3, 19.6)},
+		"rao": {"night": null, "*": Vector3(16.5, 0.3, -9.0)},
+		"landlord": {"*": Vector3(-21.5, 0.3, -16.0)},
+		"waiter": {"*": Vector3(20, 0.1, -16)},
+	}
+	if surprise == "rain":
+		spots["rohan"]["afternoon"] = Vector3(-12.2, 0.3, -11.6)
+		spots["rohan"]["evening"] = Vector3(-12.2, 0.3, -11.6)
+	for n: Node3D in npcs:
+		var id := String(n.get_meta("id", ""))
+		if not spots.has(id):
+			continue
+		var sp: Dictionary = spots[id]
+		var where = sp.get(s, sp.get("*", null))
+		n.visible = where != null
+		if where != null:
+			n.position = where
+	if keeper:
+		keeper.set_meta("active", keeper.visible and keeper.position.x < -30)
+	if dog:
+		dog.visible = surprise == "dog" or dog_follow
+	if procession:
+		procession.visible = surprise == "festival" and s in ["afternoon", "evening"]
+	if rain:
+		rain.emitting = surprise == "rain"
+
+
+func _hud_text() -> String:
+	return "Day %d · %s · %s     ₹%s%s     Money %d · Career %d · Family %d · Health %d · Peace %d" % [day + 1, DAY_NAMES[day % 7], SLOT_TIME[_slot()], _num(wallet), "  · bike" if bike else "", GameState.meters["money"], GameState.meters["career"], GameState.meters["family"], GameState.meters["health"], GameState.meters["peace"]]
+
+
+func _num(v: float) -> String:
+	var n := int(round(v))
+	var digits := str(absi(n))
+	var out := ""
+	if digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3)
+		digits = digits.substr(0, digits.length() - 3)
+		while digits.length() > 2:
+			out = "," + digits.substr(digits.length() - 2) + out
+			digits = digits.substr(0, digits.length() - 2)
+	return ("-" if n < 0 else "") + digits + out
+
+
+func _spend(amount: float) -> bool:
+	if amount > wallet:
+		_toast("Not enough money (₹%s in your wallet). Payday is Saturday." % _num(wallet))
+		return false
+	wallet -= amount
+	return true
+
+
+func _daily_goals() -> Array:
+	var out: Array = []
+	var s := _slot()
+	var weekday := day % 7 < 5
+	if weekday and GameState.flags.has("employed") and s in ["morning", "work"] and not GameState.flags.has("worked_%d" % day):
+		out.append("Get to work at TechNova IT Park")
+	if s in ["evening", "night"]:
+		out.append("Go home to your PG and sleep")
+	if surprise == "festival" and s in ["afternoon", "evening"]:
+		out.append("Join the Ganpati procession on the main road")
+	if surprise == "dog" and not dog_follow:
+		out.append("A stray dog is near Raju's stall")
+	if bike == false and wallet >= 12000:
+		out.append("You can afford a bike at Sunny's Used Bikes")
+	return out
+
+
+# ================================================================ 2. mini-games
+
+func _ui_panel(pos: Vector2, size: Vector2, bg: String, border: String) -> Panel:
+	var p := Panel.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(bg)
+	st.set_corner_radius_all(18)
+	st.border_color = Color(border)
+	st.set_border_width_all(3)
+	p.add_theme_stylebox_override("panel", st)
+	p.position = pos
+	p.size = size
+	overlay.add_child(p)
+	return p
+
+
+func _ui_btn(text: String, size := 18) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", size)
+	return b
+
+
+func _mg_start(kind: String) -> void:
+	minigame = kind
+	_close()
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _mg_end() -> void:
+	minigame = ""
+	for c in overlay.get_children():
+		overlay.remove_child(c)
+		c.queue_free()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+# --- cricket nets (turf)
+func _start_nets() -> void:
+	_mg_start("nets")
+	mg = {"ball": 0, "runs": 0, "outs": 0, "t": 0.0, "speed": randf_range(1.0, 1.3), "live": true, "msg": "Press SPACE when the ball reaches the bat"}
+	var p := _ui_panel(Vector2(290, 110), Vector2(700, 540), "2f6b3a", "fbf7ef")
+	var c := Control.new()
+	c.name = "Pitch"
+	c.size = Vector2(700, 540)
+	c.draw.connect(_draw_nets.bind(c))
+	p.add_child(c)
+	var hit := _ui_btn("HIT  (Space)")
+	hit.position = Vector2(270, 476)
+	hit.size = Vector2(160, 46)
+	hit.pressed.connect(_swing)
+	p.add_child(hit)
+
+
+func _ball_y() -> float:
+	return 80.0 + float(mg["t"]) / float(mg["speed"]) * 340.0
+
+
+func _draw_nets(c: Control) -> void:
+	c.draw_rect(Rect2(300, 50, 100, 400), Color("c9b48a"))
+	c.draw_rect(Rect2(300, 344, 100, 46), Color(1, 1, 1, 0.14))
+	c.draw_rect(Rect2(300, 344, 100, 3), Color("fbf7ef"))
+	for x in [335, 350, 365]:
+		c.draw_rect(Rect2(x, 412, 4, 34), Color("fbf7ef"))
+	c.draw_circle(Vector2(350, 68), 14, Color("e3613b"))
+	c.draw_rect(Rect2(372, 360, 8, 40), Color("8a6a4f"))
+	c.draw_circle(Vector2(390, 382), 14, Color("1f6feb"))
+	if mg.get("live", false):
+		c.draw_circle(Vector2(350 + sin(float(mg["t"]) * 5.0) * 6.0, _ball_y()), 8, Color("b62324"))
+	c.draw_string(bold, Vector2(24, 40), "CRICKET NETS with Rohan bowling", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fbf7ef"))
+	c.draw_string(bold, Vector2(24, 74), "Runs %d   Ball %d/6   Out %d/2" % [mg["runs"], mini(int(mg["ball"]) + 1, 6), mg["outs"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("fbf7ef"))
+	c.draw_string(font, Vector2(24, 104), String(mg["msg"]), HORIZONTAL_ALIGNMENT_LEFT, 650, 16, Color("f2d58a"))
+
+
+func _swing() -> void:
+	if minigame != "nets" or not mg.get("live", false):
+		return
+	var d := absf(_ball_y() - 367.0)
+	var runs := 0
+	if d < 10:
+		runs = 6
+		mg["msg"] = "SIX! Over the turf net and onto the road!"
+	elif d < 24:
+		runs = 4
+		mg["msg"] = "FOUR! Cracking cover drive."
+	elif d < 44:
+		runs = 1
+		mg["msg"] = "Edged it for a quick single."
+	else:
+		mg["outs"] = int(mg["outs"]) + 1
+		mg["msg"] = "Too early! Bowled." if _ball_y() < 367.0 else "Too late! Bowled."
+	mg["runs"] = int(mg["runs"]) + runs
+	_next_ball()
+
+
+func _next_ball() -> void:
+	mg["live"] = false
+	mg["ball"] = int(mg["ball"]) + 1
+	var tw := create_tween()
+	tw.tween_interval(0.02 if auto else 0.9)
+	tw.tween_callback(func():
+		if int(mg["ball"]) >= 6 or int(mg["outs"]) >= 2:
+			_end_nets()
+		else:
+			mg["t"] = 0.0
+			mg["speed"] = randf_range(0.8, 1.25)
+			mg["live"] = true)
+
+
+func _end_nets() -> void:
+	var runs := int(mg["runs"])
+	_mg_end()
+	GameState.apply_effects({"health": 3, "peace": 2 + runs / 10})
+	_friend("rohan", 6)
+	GameState.flags["best_nets"] = maxi(int(GameState.flags.get("best_nets", 0)), runs)
+	if runs >= 50:
+		_unlock("fifty")
+	if runs >= 24:
+		GameState.flags["beat_rohan"] = true
+	if auto:
+		print("  NETS %d runs" % runs)
+	_open("Cricket nets", "You scored %d runs off 6 balls. %s" % [runs, "Rohan: \"Okay okay, you can bat.\"" if runs >= 24 else "Rohan: \"My grandmother bats better, bhai.\""], [["Back to the city", func():
+		_close()
+		_advance()]])
+
+
+# --- bug squash (office)
+func _start_bugs() -> void:
+	_mg_start("bugs")
+	mg = {"time": 4.0 if auto else 20.0, "score": 0, "wrong": 0, "cell": -1, "kind": "bug", "next": 0.4}
+	var p := _ui_panel(Vector2(240, 80), Vector2(800, 610), "1b2233", "58a6ff")
+	var t := _label("YOUR DESK · squash the bugs, don't touch working features", 18, "e8ecf4", true)
+	t.position = Vector2(24, 16)
+	p.add_child(t)
+	var info := _label("", 16, "79c0ff", true)
+	info.name = "Info"
+	info.position = Vector2(24, 48)
+	p.add_child(info)
+	var grid := GridContainer.new()
+	grid.name = "Grid"
+	grid.columns = 4
+	grid.position = Vector2(40, 90)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	p.add_child(grid)
+	for i in 12:
+		var b := _ui_btn("", 20)
+		b.custom_minimum_size = Vector2(166, 140)
+		b.pressed.connect(_squash.bind(i))
+		grid.add_child(b)
+	p.name = "Bugs"
+
+
+func _squash(i: int) -> void:
+	if minigame != "bugs" or i != int(mg["cell"]):
+		return
+	if String(mg["kind"]) == "bug":
+		mg["score"] = int(mg["score"]) + 1
+	else:
+		mg["wrong"] = int(mg["wrong"]) + 1
+	mg["cell"] = -1
+	mg["next"] = 0.15
+
+
+func _bugs_tick(delta: float) -> void:
+	mg["time"] = float(mg["time"]) - delta
+	mg["next"] = float(mg["next"]) - delta
+	var p := overlay.get_node_or_null("Bugs")
+	if p == null:
+		if auto:
+			print("  [dbg] bugs panel missing; overlay children: ", overlay.get_children())
+		if float(mg["time"]) <= 0:
+			_end_bugs()
+		return
+	if float(mg["next"]) <= 0:
+		mg["cell"] = randi() % 12
+		mg["kind"] = "bug" if randf() < 0.78 else "feature"
+		mg["next"] = randf_range(0.65, 1.0)
+	var grid: GridContainer = p.get_node("Grid")
+	for k in 12:
+		var b: Button = grid.get_child(k)
+		if k == int(mg["cell"]):
+			b.text = ("BUG #%d\n(click!)" % (100 + k * 7 + int(mg["score"]))) if String(mg["kind"]) == "bug" else "WORKS\n(leave it)"
+			b.add_theme_color_override("font_color", Color("ff7b72" if String(mg["kind"]) == "bug" else "7ee0a1"))
+		else:
+			b.text = ""
+	(p.get_node("Info") as Label).text = "Time %d s   ·   Bugs fixed %d   ·   Features broken %d" % [ceili(maxf(float(mg["time"]), 0)), mg["score"], mg["wrong"]]
+	if auto and int(mg["cell"]) >= 0 and String(mg["kind"]) == "bug" and randf() < 0.5:
+		_squash(int(mg["cell"]))
+	if float(mg["time"]) <= 0:
+		_end_bugs()
+
+
+func _end_bugs() -> void:
+	var score := int(mg["score"])
+	var wrong := int(mg["wrong"])
+	_mg_end()
+	GameState.flags["worked_%d" % day] = "yes"
+	var career := 1 + score / 4 - wrong
+	GameState.apply_effects({"career": career, "health": -1, "peace": -1 if wrong > 1 else 0})
+	_unlock("first_day")
+	if score >= 12:
+		_unlock("bug_hunter")
+	_friend("meera", 3)
+	if auto:
+		print("  WORK %d bugs, %d broken" % [score, wrong])
+	var line := "You fixed %d bugs%s. Career %+d." % [score, " and broke %d working features" % wrong if wrong > 0 else "", career]
+	if score >= 12:
+		line += " Vikram: \"Who is this fresher? Impressive.\""
+	_open("Workday done · 6:00 pm", line, [["Head out for the evening", func():
+		_close()
+		_advance()]])
+
+
+# --- chai rush (Raju's stall)
+const CHAIS := ["Cutting", "Adrak", "Masala", "Elaichi"]
+
+func _start_rush() -> void:
+	_mg_start("rush")
+	mg = {"time": 5.0 if auto else 30.0, "served": 0, "wrong": 0, "order": randi() % 4, "patience": 3.0, "tips": 0}
+	var p := _ui_panel(Vector2(290, 120), Vector2(700, 500), "5a3a24", "f2d58a")
+	p.name = "Rush"
+	var t := _label("CHAI RUSH · help Raju with the evening crowd", 20, "fbf7ef", true)
+	t.position = Vector2(24, 18)
+	p.add_child(t)
+	var cust := _label("", 26, "f2d58a", true)
+	cust.name = "Order"
+	cust.position = Vector2(24, 90)
+	cust.size = Vector2(650, 80)
+	cust.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(cust)
+	var info := _label("", 16, "fbf7ef", false)
+	info.name = "Info"
+	info.position = Vector2(24, 52)
+	p.add_child(info)
+	var bar := ProgressBar.new()
+	bar.name = "Patience"
+	bar.max_value = 3.0
+	bar.show_percentage = false
+	bar.position = Vector2(150, 190)
+	bar.size = Vector2(400, 14)
+	p.add_child(bar)
+	for i in 4:
+		var b := _ui_btn("%d  %s chai" % [i + 1, CHAIS[i]], 18)
+		b.position = Vector2(40 + (i % 2) * 320, 250 + (i / 2) * 90)
+		b.size = Vector2(300, 70)
+		b.pressed.connect(_pour.bind(i))
+		p.add_child(b)
+	var hint := _label("Press 1-4 or click. Quick and correct = bigger tips.", 14, "e8d9c0", false)
+	hint.position = Vector2(24, 450)
+	p.add_child(hint)
+
+
+func _pour(i: int) -> void:
+	if minigame != "rush":
+		return
+	if i == int(mg["order"]):
+		mg["served"] = int(mg["served"]) + 1
+		mg["tips"] = int(mg["tips"]) + (10 if float(mg["patience"]) > 1.5 else 5)
+	else:
+		mg["wrong"] = int(mg["wrong"]) + 1
+	mg["order"] = randi() % 4
+	mg["patience"] = maxf(1.6, 3.0 - int(mg["served"]) * 0.08)
+
+
+func _rush_tick(delta: float) -> void:
+	mg["time"] = float(mg["time"]) - delta
+	mg["patience"] = float(mg["patience"]) - delta
+	if float(mg["patience"]) <= 0:
+		mg["wrong"] = int(mg["wrong"]) + 1
+		mg["order"] = randi() % 4
+		mg["patience"] = 3.0
+	var p := overlay.get_node_or_null("Rush")
+	if p == null:
+		return
+	var names := ["Auto driver", "College student", "Office uncle", "Delivery boy", "Aunty with shopping bags", "Security guard"]
+	(p.get_node("Order") as Label).text = "%s: \"One %s chai, jaldi!\"" % [names[(int(mg["served"]) + int(mg["wrong"])) % names.size()], CHAIS[int(mg["order"])]]
+	(p.get_node("Info") as Label).text = "Time %d s · Served %d · Mistakes %d · Tips ₹%d" % [ceili(maxf(float(mg["time"]), 0)), mg["served"], mg["wrong"], mg["tips"]]
+	(p.get_node("Patience") as ProgressBar).value = float(mg["patience"])
+	if auto and randf() < 0.5:
+		_pour(int(mg["order"]) if randf() < 0.85 else (int(mg["order"]) + 1) % 4)
+	if float(mg["time"]) <= 0:
+		_end_rush()
+
+
+func _end_rush() -> void:
+	var served := int(mg["served"])
+	var tips := int(mg["tips"])
+	_mg_end()
+	wallet += tips
+	GameState.flags["chai_count"] = int(GameState.flags.get("chai_count", 0)) + 1
+	GameState.apply_effects({"peace": 2, "network": 2})
+	_friend("raju", 8)
+	if served >= 12:
+		_unlock("chai_master")
+	if auto:
+		print("  RUSH served %d, tips %d" % [served, tips])
+	_open("Chai rush", "You served %d customers and made ₹%d in tips. Raju: \"Saheb, quit IT and join me!\"" % [served, tips], [["Back to the city", func():
+		_close()
+		_advance()]])
+
+
+# ================================================================ 3. friends and surprises
+
+func _friend(id: String, d: int) -> void:
+	var fr: Dictionary = GameState.flags["friends3d"]
+	if not fr.has(id):
+		return
+	var before := _hearts(id)
+	fr[id]["pts"] = clampi(int(fr[id]["pts"]) + d, 0, 100)
+	fr[id]["last"] = day
+	fr[id]["met"] = true
+	if _hearts(id) > before:
+		_toast("♥ %s likes you more (%d/5)" % [FRIEND_INFO[id][0], _hearts(id)])
+		if _hearts(id) >= 5:
+			_unlock("best_friend")
+
+
+func _hearts(id: String) -> int:
+	var fr: Dictionary = GameState.flags["friends3d"]
+	return clampi(int(fr[id]["pts"]) / 20, 0, 5) if fr.has(id) else 0
+
+
+func _heart_text(id: String) -> String:
+	return "♥".repeat(_hearts(id)) + "♡".repeat(5 - _hearts(id))
+
+
+func _talked_today(id: String) -> bool:
+	var fr: Dictionary = GameState.flags["friends3d"]
+	return int(fr[id]["last"]) == day and bool(fr[id]["met"])
+
+
+## Friends remember what you did and what you told them.
+func _friend_line(id: String) -> String:
+	var fl := GameState.flags
+	var fr: Dictionary = fl["friends3d"]
+	var drifted := bool(fr[id]["met"]) and day - int(fr[id]["last"]) > 3
+	match id:
+		"rohan":
+			if drifted:
+				return "Bhai, where have you been? Office has eaten you alive."
+			if fl.has("beat_rohan"):
+				fl.erase("beat_rohan")
+				return "Still can't believe how you batted at the nets. Rematch?"
+			if fl.has("masters_prep"):
+				return "GRE words of the day: 'ubiquitous'. Like chai in Pune."
+			if fl.has("mba_prep"):
+				return "How's CAT prep going? I'm sticking to cricket."
+			return "Yaar, the PG food is killing me. Football this evening?"
+		"meera":
+			if fl.has("product_company") and not fl.has("c_probation_done"):
+				return "Probation review is coming. Don't stress, just ship things."
+			if fl.has("night_shift"):
+				return "Night shift life! You look like a panda."
+			if fl.has("relationship"):
+				return "Did you call your partner today? Don't be that person."
+			return "The build broke again. Same time tomorrow, same pain."
+		"raju":
+			if int(fl.get("chai_count", 0)) >= 3:
+				return "My best helper! Evening rush starts at 6, come na."
+			if surprise == "rain":
+				return "Barish mein chai! Today it tastes double."
+			return "Cutting chai, ₹20. Extra adrak for you?"
+	return "Hey!"
+
+
+func _pick_surprise() -> void:
+	surprise = ""
+	if day == 0:
+		return
+	var r := randf()
+	if day % 7 >= 5 and r < 0.4:
+		surprise = "festival"
+		_make_procession()
+		_toast("Dhol beats from the main road: a Ganpati procession today!", 4.0)
+	elif r < 0.55:
+		surprise = "rain"
+		_make_rain()
+		_toast("Monsoon rain! The turf is muddy, Rohan is at the chai stall.", 4.0)
+	elif not dog_follow and r < 0.85:
+		surprise = "dog"
+		_make_dog()
+		_toast("A stray dog is hanging around Raju's chai stall...", 3.5)
+
+
+func _make_rain() -> void:
+	if rain:
+		return
+	rain = CPUParticles3D.new()
+	rain.amount = 1500
+	rain.lifetime = 1.0
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(18, 0.5, 18)
+	rain.direction = Vector3(0, -1, 0)
+	rain.spread = 3.0
+	rain.gravity = Vector3(0, -30, 0)
+	rain.initial_velocity_min = 14.0
+	rain.initial_velocity_max = 18.0
+	var m := BoxMesh.new()
+	m.size = Vector3(0.03, 0.5, 0.03)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	rain.mesh = m
+	rain.position = Vector3(0, 14, 0)
+	player.add_child(rain)
+
+
+func _make_dog() -> void:
+	if dog:
+		dog.position = Vector3(-11.5, 0.15, -12.5)
+		return
+	dog = Node3D.new()
+	var body := _box(Vector3(0.9, 0.4, 0.35), Vector3(0, 0.5, 0), "b07548", false, dog)
+	body.name = "Body"
+	_box(Vector3(0.35, 0.32, 0.3), Vector3(0.55, 0.75, 0), "9a6238", false, dog)
+	_box(Vector3(0.12, 0.14, 0.08), Vector3(0.55, 0.96, 0.1), "6b4428", false, dog)
+	_box(Vector3(0.12, 0.14, 0.08), Vector3(0.55, 0.96, -0.1), "6b4428", false, dog)
+	_box(Vector3(0.1, 0.1, 0.1), Vector3(0.75, 0.72, 0), "2b2220", false, dog)
+	var tail := _box(Vector3(0.3, 0.08, 0.08), Vector3(-0.55, 0.75, 0), "9a6238", false, dog)
+	tail.name = "Tail"
+	tail.rotation.z = 0.6
+	for lx in [-0.3, 0.3]:
+		for lz in [-0.12, 0.12]:
+			_box(Vector3(0.1, 0.32, 0.1), Vector3(lx, 0.16, lz), "6b4428", false, dog)
+	var tag := Label3D.new()
+	tag.name = "Tag"
+	tag.text = "Stray dog"
+	tag.font_size = 56
+	tag.pixel_size = 0.006
+	tag.outline_size = 12
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.position = Vector3(0, 1.4, 0)
+	dog.add_child(tag)
+	dog.position = Vector3(-11.5, 0.15, -12.5)
+	add_child(dog)
+	interactables.append({"id": "dog", "node": dog, "label": "Pet the dog", "radius": 2.0, "kind": "door"})
+
+
+func _feed_dog() -> void:
+	if not _spend(10):
+		return
+	var fed := int(GameState.flags.get("dog_fed", 0)) + 1
+	GameState.flags["dog_fed"] = fed
+	GameState.apply_effects({"peace": 2})
+	if fed >= 3:
+		dog_follow = true
+		(dog.get_node("Tag") as Label3D).text = "Bhidu"
+		_unlock("bhidu")
+		_toast("The dog follows you everywhere now. You name him Bhidu.", 4.0)
+	else:
+		_toast("The dog wags its tail. (%d/3 visits)" % fed)
+	_refresh_hud()
+
+
+func _make_procession() -> void:
+	if procession:
+		return
+	procession = Node3D.new()
+	var skins := ["skin_man.png", "skin_woman.png", "skin_manAlternative.png", "skin_womanAlternative.png", "skin_adventurer.png", "skin_man.png", "skin_woman.png", "skin_manAlternative.png"]
+	for i in skins.size():
+		var ch := _character(skins[i])
+		ch.position = Vector3(-i * 1.3, 0.1, (i % 2) * 1.2 - 0.6)
+		ch.rotation.y = PI / 2.0
+		ch.set_meta("dancer", true)
+		procession.add_child(ch)
+	var banner := Label3D.new()
+	banner.text = "Ganpati Bappa Morya!"
+	banner.font_size = 160
+	banner.pixel_size = 0.008
+	banner.outline_size = 24
+	banner.modulate = Color("f2a65a")
+	banner.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	banner.position = Vector3(-4, 3.2, 0)
+	procession.add_child(banner)
+	_box(Vector3(1.2, 1.4, 1.0), Vector3(1.6, 0.8, 0), "f2a65a", false, procession)
+	procession.position = Vector3(-30, 0.1, 1.6)
+	add_child(procession)
+	interactables.append({"id": "procession", "node": procession, "label": "Join the Ganpati procession", "radius": 5.0, "kind": "door"})
+
+
+func _boss_call() -> void:
+	if day % 7 >= 5 or not GameState.flags.has("employed") or randf() > 0.35:
+		return
+	_toast("Phone ringing... Vikram (manager)", 2.0)
+	_open("Vikram · phone call, 9:40 pm", "The client found a bug in today's release. Can you log in and fix it now, or first thing tomorrow?", [
+		["FIX IT NOW · log in and fix it  Career↑ Health↓", func():
+			GameState.apply_effects({"career": 3, "health": -2, "peace": -1})
+			_toast("$ life.hotfix  ·  fixed at 11:30 pm. Vikram: \"Life saver.\"")
+			_close()
+			_refresh_hud()],
+		["PUT OFF · tomorrow morning, I'm off the clock  Peace↑", func():
+			GameState.apply_effects({"career": -1, "peace": 2})
+			_toast("$ life.stash  ·  reminder set for 9 am")
+			_close()
+			_refresh_hud()]])
+
+
+# ================================================================ 4. answers come back
+
+func _record_flag_days(flags: Array) -> void:
+	var fd: Dictionary = GameState.flags["flag_day"]
+	for f in flags:
+		if not fd.has(f):
+			fd[f] = day
+
+
+func _check_consequences() -> void:
+	if dialog.visible or minigame != "":
+		return
+	var done: Array = GameState.flags["conseq_done"]
+	var fd: Dictionary = GameState.flags["flag_day"]
+	for c in consequences:
+		var cd: Dictionary = c
+		if done.has(cd["id"]) or not fd.has(cd["flag"]):
+			continue
+		if day >= int(fd[cd["flag"]]) + int(cd["after_days"]):
+			_deliver(cd)
+			return
+
+
+func _deliver(c: Dictionary) -> void:
+	var opts: Array = []
+	for o in c["options"]:
+		var od: Dictionary = o
+		var ok := true
+		for req in od.get("requires", []):
+			if not GameState.flags.has(req):
+				ok = false
+		if ok:
+			opts.append([String(od["label"]), _consequence_pick.bind(c, od)])
+	_toast("Your earlier choice is back...", 2.0)
+	_open(String(c["title"]), String(c["text"]), opts)
+
+
+func _consequence_pick(c: Dictionary, o: Dictionary) -> void:
+	(GameState.flags["conseq_done"] as Array).append(c["id"])
+	GameState.flags[String(c["id"]) + "_done"] = true
+	var effects: Dictionary = o.get("effects", {})
+	var reply := String(o.get("reply", ""))
+	if o.has("check"):
+		for k in o["check"]:
+			if int(GameState.meters.get(k, 0)) < int(o["check"][k]):
+				effects = o.get("fail_effects", {})
+				reply = String(o.get("fail_reply", reply))
+	var parts := GameState.apply_effects(effects)
+	if o.has("wallet"):
+		wallet += float(o["wallet"])
+	for f in o.get("flags", []):
+		GameState.flags[f] = true
+	_record_flag_days(o.get("flags", []))
+	GameState.commit(String(o["label"]).to_lower())
+	_close()
+	_toast("%s   (%s)" % [reply, ", ".join(PackedStringArray(parts))], 5.0)
+	if auto:
+		print("  CONSEQUENCE %s -> %s %s" % [c["id"], o["label"], parts])
+	_refresh_hud()
+	_check_consequences.call_deferred()
+
+
+# ================================================================ 5. collect and unlock
+
+func _stamp(id: String) -> void:
+	var st: Array = GameState.flags["stamps3d"]
+	if st.has(id) or not STAMPS.has(id):
+		return
+	st.append(id)
+	_toast("New Pune stamp: %s  (%d/%d)" % [STAMPS[id], st.size(), STAMPS.size()])
+	if st.size() >= STAMPS.size():
+		_unlock("explorer")
+
+
+func _unlock(key: String) -> void:
+	var a: Array = GameState.flags["ach3d"]
+	if a.has(key):
+		return
+	a.append(key)
+	Sfx.play("confirm")
+	var badge := _ui_panel(Vector2(440, 150), Vector2(400, 66), "1a2a1f", "7ee0a1")
+	var l1 := _label("ACHIEVEMENT UNLOCKED", 11, "7ee0a1", true)
+	l1.position = Vector2(18, 10)
+	badge.add_child(l1)
+	var l2 := _label(String(ACH[key]), 18, "e8ecf4", true)
+	l2.position = Vector2(18, 28)
+	badge.add_child(l2)
+	var tw := create_tween()
+	tw.tween_interval(3.0)
+	tw.tween_property(badge, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(badge.queue_free)
+	if auto:
+		print("  ACHIEVEMENT %s" % key)
+
+
+func _bike_stall(o: Vector3) -> void:
+	_box(Vector3(4, 0.2, 2.6), o + Vector3(0, 2.6, 0), "3fb950", false)
+	for x in [-1.9, 1.9]:
+		_box(Vector3(0.12, 2.6, 0.12), o + Vector3(x, 1.3, 1.2), "4a3a2a", false)
+	_sign("Sunny's Used Bikes", o + Vector3(0, 3.2, 1.0), 0.0, "7ee0a1", 130)
+	for i in 2:
+		var b := _make_bike()
+		b.position = o + Vector3(-1 + i * 2.0, 0.1, 0)
+		b.rotation.y = PI / 2.0
+		add_child(b)
+	interactables.append({"id": "bikes", "pos": o + Vector3(0, 0, 1.8), "label": "Sunny's Used Bikes", "radius": 2.8, "kind": "door"})
+
+
+func _make_bike() -> Node3D:
+	var b := Node3D.new()
+	for z in [-0.55, 0.55]:
+		var w := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.22
+		tm.outer_radius = 0.32
+		w.mesh = tm
+		w.material_override = _mat("1b1b1b")
+		w.rotation.z = PI / 2.0
+		w.position = Vector3(0, 0.32, z)
+		b.add_child(w)
+	_box(Vector3(0.12, 0.12, 1.1), Vector3(0, 0.55, 0), "b62324", false, b)
+	_box(Vector3(0.3, 0.28, 0.5), Vector3(0, 0.7, -0.05), "b62324", false, b)
+	_box(Vector3(0.12, 0.45, 0.1), Vector3(0, 0.8, 0.5), "4a4f5a", false, b)
+	_box(Vector3(0.6, 0.06, 0.06), Vector3(0, 1.02, 0.5), "4a4f5a", false, b)
+	_box(Vector3(0.28, 0.08, 0.5), Vector3(0, 0.86, -0.2), "1b1b1b", false, b)
+	return b
+
+
+func _buy_bike() -> void:
+	if not _spend(12000):
+		return
+	bike = true
+	bike_node = _make_bike()
+	bike_node.visible = false
+	player.add_child(bike_node)
+	GameState.apply_effects({"peace": 3, "money": -5})
+	_unlock("bike")
+	_close()
+	_toast("You bought a second-hand Splendor! Press B to ride it.", 4.0)
+	_refresh_hud()
+
+
+func _toggle_bike() -> void:
+	if not bike:
+		return
+	riding = not riding
+	bike_node.visible = riding
+	player_body.position.y = 0.55 if riding else 0.0
+	_toast("Riding your bike (fast!)" if riding else "Parked the bike", 1.5)
+
+
+func _toggle_journal() -> void:
+	if journal and is_instance_valid(journal):
+		journal.queue_free()
+		journal = null
+		return
+	journal = _ui_panel(Vector2(190, 60), Vector2(900, 660), "0f1420", "c9a8ff")
+	var y := 20
+	var add := func(t: String, sz: int, c: String, b: bool, x: int, yy: int):
+		var l := _label(t, sz, c, b)
+		l.position = Vector2(x, yy)
+		journal.add_child(l)
+	add.call("JOURNAL · Day %d in Pune · wallet ₹%s" % [day + 1, _num(wallet)], 20, "e8ecf4", true, 28, y)
+	add.call("Friends", 15, "f778ba", true, 28, 64)
+	var fy := 90
+	for id in FRIEND_INFO:
+		add.call("%s  %s · %s" % [_heart_text(id), FRIEND_INFO[id][0], FRIEND_INFO[id][1]], 16, "e8ecf4", false, 28, fy)
+		fy += 26
+	var st: Array = GameState.flags["stamps3d"]
+	add.call("Pune stamps %d/%d" % [st.size(), STAMPS.size()], 15, "c9a8ff", true, 470, 64)
+	var sy := 90
+	for id in STAMPS:
+		add.call(("✔ " + String(STAMPS[id])) if st.has(id) else "·  ???", 14, "e8ecf4" if st.has(id) else "6e7681", false, 470, sy)
+		sy += 22
+	var p := GameState.profile
+	add.call("Your choices", 15, "f2d58a", true, 28, 190)
+	var lines := ["Room: ₹%s rent" % _num(float(p.get("rent", 0))), "Studied: %s" % (p.get("branch", "?") if _answered().has("hr_degree") else "not told anyone yet"), "Job: %s" % (("%s, %s company" % [p["role"], p.get("company_type", "")]) if p.has("role") and GameState.flags.has("employed") else "not yet"), "Sent home: ₹%s a month" % _num(float(p.get("sent_home", 0))), "Next step: %s" % p.get("higher_studies", "?"), "SIP: ₹%s a month" % _num(float(p.get("sip", 0)))]
+	var ly := 216
+	for line in lines:
+		add.call(line, 14, "e8ecf4", false, 28, ly)
+		ly += 22
+	var ach: Array = GameState.flags["ach3d"]
+	add.call("Achievements %d/%d" % [ach.size(), ACH.size()], 15, "7ee0a1", true, 28, 370)
+	var ay := 396
+	var col := 0
+	for key in ACH:
+		add.call(("★ " if ach.has(key) else "☆ ") + String(ACH[key]), 14, "e8ecf4" if ach.has(key) else "6e7681", false, 28 + col * 430, ay)
+		col += 1
+		if col == 2:
+			col = 0
+			ay += 24
+	add.call("Tab to close", 12, "6e7681", false, 28, 628)
+
+
+# ================================================================ automatic test of a few in-game days
+
+var dbg_t := 0.0
+
+func _auto_life(delta: float) -> void:
+	busy_auto -= delta
+	if busy_auto > 0 or dialog.visible or minigame != "":
+		return
+	busy_auto = 0.25
+	for who in ["landlord", "hr", "rohan", "atm", "meera", "rao"]:
+		var pe := _pending_for(who)
+		if not pe.is_empty():
+			_encounter(pe)
+			return
+	var s := _slot()
+	var weekday := day % 7 < 5
+	if weekday and s in ["morning", "work"] and GameState.flags.has("employed") and not GameState.flags.has("worked_%d" % day):
+		_stamp("office")
+		_start_bugs()
+	elif s == "night":
+		_stamp("home")
+		_sleep()
+	elif s in ["afternoon", "evening"]:
+		var r := randf()
+		if r < 0.35:
+			_stamp("chai")
+			_start_rush()
+		elif r < 0.65:
+			_stamp("turf")
+			_start_nets()
+		elif r < 0.8 and dog and dog.visible and not dog_follow:
+			_feed_dog()
+		elif r < 0.9 and wallet >= 12000 and not bike:
+			_stamp("bikes")
+			_buy_bike()
+		else:
+			_stamp("restaurant")
+			_friend("meera", 6)
+			_advance()
+	else:
+		_friend("rohan", 8)
+		_friend("raju", 4)
+		_advance()
+	if day >= 9:
+		print("== LIFE AUTORUN == days %d · wallet ₹%s · meters %s · achievements %s · stamps %d · hearts rohan %d meera %d raju %d · consequences %s" % [day, _num(wallet), GameState.meters, GameState.flags["ach3d"], (GameState.flags["stamps3d"] as Array).size(), _hearts("rohan"), _hearts("meera"), _hearts("raju"), GameState.flags["conseq_done"]])
+		get_tree().quit()
 
 
 # ================================================================ UI
@@ -772,7 +1788,9 @@ func _panel_style(l: Label, bg: String, border: String) -> void:
 
 
 func _refresh_hud() -> void:
-	hud.text = "Wakad, Pune · Monday 6:30 pm     Money %d · Career %d · Health %d · Peace %d%s" % [GameState.meters["money"], GameState.meters["career"], GameState.meters["health"], GameState.meters["peace"], "     Goals %d" % goals if goals > 0 else ""]
+	if overlay == null:
+		return
+	hud.text = _hud_text()
 
 
 func _toast(t: String, secs := 3.0) -> void:
@@ -828,57 +1846,134 @@ func _interact() -> void:
 	if not pend.is_empty():
 		_encounter(pend)
 		return
+	var st := {"raju": "chai", "waiter": "restaurant", "home": "home", "turf": "turf", "office": "office", "atm": "atm", "bikes": "bikes", "restaurant": "restaurant"}
+	if st.has(id):
+		_stamp(st[id])
+	var sl := _slot()
+	var evening := sl in ["afternoon", "evening"]
 	match id:
 		"raju":
-			_open("Raju · chai wala", "Arre, saheb! Cutting chai? Fresh adrak, just boiled.", [
-				["One cutting chai (₹20)  Peace↑", func():
-					GameState.apply_effects({"peace": 2})
-					_toast("Hot, sweet, gingery. Peace +2")
-					_refresh_hud()
-					_close()],
-				["Not now", _close]])
+			var opts: Array = [["One cutting chai (₹20)  Peace↑", func():
+				if _spend(20):
+					GameState.apply_effects({"peace": 4 if surprise == "rain" else 2})
+					GameState.flags["chai_count"] = int(GameState.flags.get("chai_count", 0)) + 1
+					_friend("raju", 4)
+					_toast("Hot, sweet, gingery.")
+				_close()
+				_refresh_hud()]]
+			if evening:
+				opts.append(["Help Raju with the evening rush (mini-game, earn tips)", _start_rush])
+			if dog and dog.visible and not dog_follow:
+				opts.append(["Buy Parle-G biscuits for the stray dog (₹10)", func():
+					_close()
+					_feed_dog()])
+			if not _talked_today("raju"):
+				opts.append(["Chat for a bit  ♥", func():
+					_friend("raju", 6)
+					_close()])
+			opts.append(["Not now", _close])
+			_open("Raju · chai wala   " + _heart_text("raju"), _friend_line("raju"), opts)
 		"rohan":
-			_open("Rohan · college friend", "I'm in goal, bhai. Bet you can't score 3 past me in 60 seconds!", [
-				["You're on! (walk into the ball to kick it, Space for a big kick)", func():
+			var ro: Array = []
+			if not _talked_today("rohan"):
+				ro.append(["Chat for a bit  ♥", func():
+					_friend("rohan", 8)
+					GameState.apply_effects({"peace": 1})
+					_close()])
+			if surprise != "rain":
+				ro.append(["Football: score 3 past him in 60 seconds", func():
 					_close()
 					goals = 0
 					turf_timer = 60.0
-					_toast("Kick-off! Score past Rohan in 60 seconds.")],
-				["Later", _close]])
+					_stamp("turf")
+					_toast("Kick-off! Walk into the ball to dribble, Space near it to shoot.")])
+				ro.append(["Cricket nets: he bowls, you bat (mini-game)", _start_nets])
+			ro.append(["Later", _close])
+			_open("Rohan · college friend   " + _heart_text("rohan"), _friend_line("rohan"), ro)
 		"meera":
-			_open("Meera · teammate", "Long day. The client changed the requirements again. Coming for dinner at Spice Route?", [
-				["Sure, let's go  Peace↑ Friendship↑", func():
-					GameState.apply_effects({"peace": 2})
-					_toast("Meera: \"See you inside!\"")
-					_close()],
-				["Can't, gym day", _close]])
+			var mo: Array = []
+			if not _talked_today("meera"):
+				mo.append(["Chat for a bit  ♥", func():
+					_friend("meera", 8)
+					_close()])
+			mo.append(["See you later", _close])
+			_open("Meera · teammate   " + _heart_text("meera"), _friend_line("meera"), mo)
 		"waiter":
+			var meera_here: bool = people.get("meera_at_restaurant", false)
 			_open("Waiter · Spice Route", "Table for one? Today's special: paneer butter masala and garlic naan.", [
 				["Order the special (₹450)  Peace↑ Health↓", func():
-					GameState.apply_effects({"peace": 3, "health": -1})
-					_serve()
+					if _spend(450):
+						GameState.apply_effects({"peace": 3, "health": -1})
+						_serve()
+						_friend("meera", 5)
+						_advance()
 					_close()],
 				["Just a masala dosa (₹150)  Peace↑", func():
-					GameState.apply_effects({"peace": 2})
-					_serve()
+					if _spend(150):
+						GameState.apply_effects({"peace": 2})
+						_serve()
+						_advance()
 					_close()],
 				["Only looking", _close]])
 		"landlord":
-			_toast("Mr. Deshmukh: \"Rent on the 5th, beta. And no cooking after 11!\"")
-		"hr":
-			_toast("Ms. Kapoor: \"Your ID card will be ready on Monday.\"")
-		"rao":
-			_toast("Mrs. Rao: \"Remember: increase your SIP every time you get a raise.\"")
+			var lo: Array = []
+			if GameState.flags.has("shared_room") and not GameState.flags.has("single_room") and day >= 2:
+				lo.append(["Upgrade to a single room (₹12,000/month)  Peace↑ Money↓", func():
+					GameState.flags.erase("shared_room")
+					GameState.flags["single_room"] = true
+					_record_flag_days(["single_room"])
+					GameState.profile["rent"] = 12000
+					GameState.apply_effects({"peace": 6, "money": -4})
+					_toast("Your own room! Quiet at last.")
+					_close()
+					_refresh_hud()])
+			lo.append(["Okay uncle", _close])
+			_open("Mr. Deshmukh · PG owner", "Rent on the 5th, beta. And no cooking after 11!", lo)
+		"home":
+			var ho: Array = []
+			if sl in ["evening", "night"]:
+				ho.append(["Go to sleep (end the day)", _sleep])
+			else:
+				ho.append(["Take a nap  Health↑ (time passes)", func():
+					GameState.apply_effects({"health": 2, "peace": 1})
+					_close()
+					_advance()])
+				ho.append(["Video call home  Family↑", func():
+					GameState.apply_effects({"family": 3})
+					_close()
+					_advance()])
+			ho.append(["Leave", _close])
+			_open("Sai Krupa PG · your room", "A bed, a desk, a fan that clicks. %s" % ("Time to sleep?" if sl in ["evening", "night"] else "What now?"), ho)
+		"office":
+			if not GameState.flags.has("employed"):
+				_toast("Security: \"Visitor? Meet Ms. Kapoor from HR outside first.\"")
+			elif day % 7 < 5 and sl in ["morning", "work"] and not GameState.flags.has("worked_%d" % day):
+				_open("TechNova IT Park", "Badge in. Coffee. Standup in 5 minutes. Ready for today's bugs?", [["Start work (mini-game)", _start_bugs], ["Not yet", _close]])
+			else:
+				_toast("Office is quiet now. Come back on a workday morning.")
+		"turf":
+			_toast("Closed: puddles everywhere." if surprise == "rain" else "Walk in through the gap in the net. Talk to Rohan to play.")
 		"atm":
-			_toast("Balance checked. Payday is the 1st.")
+			_toast("Balance: ₹%s. %s" % [_num(wallet), "Weekly pay ₹%s lands on Saturday." % _num(weekly_pay) if weekly_pay > 0 else "No salary yet: sign a job offer first."], 4.0)
+		"bikes":
+			if bike:
+				_toast("Sunny: \"How's the bike running? Get it serviced every 3,000 km!\"")
+			else:
+				_open("Sunny · used bikes", "2019 Hero Splendor, one owner, 18,000 km. For you, ₹12,000 cash.", [["Buy it (₹12,000)  Peace↑ Money↓", _buy_bike], ["Too expensive for now", _close]])
+		"dog":
+			if dog_follow:
+				GameState.apply_effects({"peace": 1})
+				_toast("Bhidu rolls over for belly rubs. Peace +1")
+			else:
+				_toast("The dog sniffs you, unsure. Maybe biscuits from Raju's stall?")
+		"procession":
+			_open("Ganpati procession", "Dhol, gulal, and a hundred people dancing. Someone pulls you in!", [["Dance with them  Peace↑ Family↑", func():
+				GameState.apply_effects({"peace": 6, "family": 2, "network": 2})
+				_unlock("festival")
+				_close()
+				_advance()], ["Watch from the side", _close]])
 		"restaurant":
 			_toast("Walk in through the door. The waiter is near the kitchen.")
-		"home":
-			_toast("Your PG. (Going inside comes in the next build.)")
-		"office":
-			_toast("TechNova IT Park. (Your desk and the bug-squash game move here next.)")
-		"turf":
-			_toast("Walk in through the gap in the net. Rohan is in goal.")
 
 
 func _serve() -> void:
@@ -897,13 +1992,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode
-		if dialog.visible:
+		if dialog.visible and minigame == "":
 			if k >= KEY_1 and k <= KEY_9 and k - KEY_1 < dialog_calls.size():
 				(dialog_calls[k - KEY_1] as Callable).call()
 			elif k == KEY_ESCAPE:
 				_close()
 			return
-		if k == KEY_ESCAPE:
+		if minigame == "nets" and k == KEY_SPACE:
+			_swing()
+			return
+		if minigame == "rush" and k >= KEY_1 and k <= KEY_4:
+			_pour(k - KEY_1)
+			return
+		if minigame != "":
+			return
+		if k == KEY_TAB:
+			_toggle_journal()
+		elif k == KEY_B:
+			_toggle_bike()
+		elif k == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif k == KEY_E:
 			_interact()
@@ -913,7 +2020,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			ball.apply_central_impulse(dir.normalized() * 9.0 + Vector3(0, 2.5, 0))
 
 
+var frame_n := 0
+
 func _physics_process(delta: float) -> void:
+	frame_n += 1
+	if minigame == "nets":
+		if mg.get("live", false):
+			mg["t"] = float(mg["t"]) + delta
+			if auto and absf(_ball_y() - 367.0) < randf_range(4.0, 40.0):
+				_swing()
+			elif _ball_y() > 430.0:
+				mg["outs"] = int(mg["outs"]) + 1
+				mg["msg"] = "Missed it completely! Bowled."
+				_next_ball()
+		var pitch := overlay.get_node_or_null("Panel/Pitch")
+		for c in overlay.get_children():
+			var pc := c.get_node_or_null("Pitch")
+			if pc:
+				(pc as Control).queue_redraw()
+		return
+	if minigame == "bugs":
+		_bugs_tick(delta)
+		return
+	if minigame == "rush":
+		_rush_tick(delta)
+		return
 	if Input.is_physical_key_pressed(KEY_Q):
 		cam_yaw += 2.0 * delta
 	if Input.is_physical_key_pressed(KEY_E) and false:
@@ -922,7 +2053,7 @@ func _physics_process(delta: float) -> void:
 		cam_yaw -= 2.0 * delta
 	spring.rotation = Vector3(cam_pitch, cam_yaw, 0)
 	var input := Vector2.ZERO
-	if not dialog.visible:
+	if not dialog.visible and journal == null:
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 			input.y -= 1
 		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
@@ -936,6 +2067,8 @@ func _physics_process(delta: float) -> void:
 	var basis := Basis(Vector3.UP, cam_yaw)
 	var dir := (basis * Vector3(input.x, 0, input.y)).normalized() if input.length() > 0 else Vector3.ZERO
 	var spd := RUN if Input.is_physical_key_pressed(KEY_SHIFT) else WALK
+	if riding:
+		spd = 11.0
 	player.velocity.x = dir.x * spd
 	player.velocity.z = dir.z * spd
 	if not player.is_on_floor():
@@ -951,7 +2084,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0:
 		player_body.rotation.y = lerp_angle(player_body.rotation.y, atan2(dir.x, dir.z), 12.0 * delta)
 		walk_t += delta * (14.0 if spd == RUN else 9.0)
-		_animate(player_body, walk_t, 0.7)
+		_animate(player_body, walk_t, 0.0 if riding else 0.7)
 	else:
 		_animate(player_body, 0.0, 0.0)
 	_update_world(delta)
@@ -960,17 +2093,7 @@ func _physics_process(delta: float) -> void:
 	for k in markers:
 		(markers[k] as Node3D).position.y = (3.9 if k == "atm" else 2.9) + sin(scene_time * 3.0) * 0.12
 	if auto:
-		auto_t += delta
-		if fmod(auto_t, 0.5) < delta and not dialog.visible:
-			for who in ["landlord", "hr", "rohan", "atm", "meera", "rao"]:
-				var pe := _pending_for(who)
-				if not pe.is_empty():
-					_encounter(pe)
-					break
-		if auto_t > 8.0:
-			print("ANSWERED %d/%d · meters %s · profile rent %s branch %s salary %s" % [_answered().size(), encounters.size(), GameState.meters, GameState.profile.get("rent"), GameState.profile.get("branch"), GameState.profile.get("salary")])
-			print("== 3D AUTORUN OK == walked to %s, cars %d, people %d, ball at %s" % [player.position.round(), cars.size(), npcs.size(), ball.position.round()])
-			get_tree().quit()
+		_auto_life(delta)
 
 
 func _update_world(delta: float) -> void:
@@ -1019,6 +2142,28 @@ func _update_world(delta: float) -> void:
 		turf_timer -= delta
 		if turf_timer <= 0.0:
 			_toast("Full time! You scored %d. %s" % [goals, "Rohan buys the chai." if goals >= 3 else "Rohan: \"Told you.\""], 4.0)
+			_friend("rohan", 6 if goals >= 3 else 3)
+			GameState.apply_effects({"health": 3})
+			if goals >= 3:
+				_unlock("hat_trick")
+			_advance()
+	if dog and dog.visible:
+		var tail := dog.get_node_or_null("Tail")
+		if tail:
+			(tail as Node3D).rotation.y = sin(t * 12.0) * 0.6
+		if dog_follow:
+			var target := player.position + Vector3(-1.2, -0.15, 1.0)
+			dog.position = dog.position.lerp(target, 0.05)
+			if dog.position.distance_to(target) > 0.3:
+				dog.rotation.y = atan2(-(target.z - dog.position.z), target.x - dog.position.x)
+	if procession and procession.visible:
+		procession.position.x += 1.2 * delta
+		if procession.position.x > 55:
+			procession.position.x = -55
+		for ch in procession.get_children():
+			if ch.has_meta("dancer"):
+				(ch as Node3D).position.y = 0.1 + absf(sin(t * 6.0 + ch.position.x)) * 0.25
+				_animate(ch as Node3D, t * 9.0 + ch.position.x, 0.9)
 	# see inside the restaurant: hide its roof when you're in
 	if restaurant_roof:
 		var o := Vector3(22, 0, -20)
@@ -1029,6 +2174,8 @@ func _update_near() -> void:
 	near = {}
 	var best := 999.0
 	for it in interactables:
+		if it.has("node") and not (it["node"] as Node3D).visible:
+			continue
 		var p: Vector3 = it["node"].position if it.has("node") else it["pos"]
 		var d := Vector2(p.x - player.position.x, p.z - player.position.z).length()
 		if d < float(it["radius"]) and d < best:
@@ -1045,6 +2192,57 @@ func _update_near() -> void:
 
 func _take_shot() -> void:
 	match shot:
+		"evening", "night":
+			slot = 2 if shot == "evening" else 3
+			_slot_changed()
+			player.position = Vector3(-3.6, 0.3, 14)
+			cam_yaw = -0.2
+			cam_pitch = -0.18
+		"rain":
+			surprise = "rain"
+			_make_rain()
+			slot = 0
+			_slot_changed()
+			player.position = Vector3(-12, 0.3, -9)
+			cam_yaw = 0.4
+			cam_pitch = -0.2
+		"festival":
+			day = 5
+			surprise = "festival"
+			_make_procession()
+			procession.position = Vector3(-14, 0.1, 1.6)
+			slot = 1
+			_slot_changed()
+			player.position = Vector3(-4, 0.3, 3.2)
+			cam_yaw = -1.25
+			cam_pitch = -0.2
+		"dogbike":
+			surprise = "dog"
+			_make_dog()
+			dog_follow = true
+			wallet = 20000
+			_buy_bike()
+			_toggle_bike()
+			_place_people()
+			player.position = Vector3(-2.5, 0.3, 14)
+			dog.position = player.position + Vector3(-1.2, -0.15, 1.0)
+			cam_yaw = -0.6
+			cam_pitch = -0.22
+		"rush":
+			_start_rush()
+		"nets":
+			_start_nets()
+			mg["t"] = 0.6
+		"bugs":
+			_start_bugs()
+			mg["cell"] = 6
+			mg["next"] = 9.0
+		"journal":
+			(GameState.flags["stamps3d"] as Array).append_array(["home", "chai", "office", "turf"])
+			(GameState.flags["ach3d"] as Array).append_array(["first_day", "hat_trick", "bhidu"])
+			_friend("rohan", 50)
+			_friend("raju", 25)
+			_toggle_journal()
 		"landlord":
 			player.position = Vector3(-21.5, 0.3, -12.5)
 			cam_yaw = 0.0

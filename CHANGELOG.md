@@ -6,6 +6,7 @@ Every major change gets a version tag on GitHub (Code → Tags, or the Releases 
 
 | Version | Commit |
 | --- | --- |
+| v2.3-preview | (next commit) |
 | v2.2-preview | 3933601 |
 | v2.1-preview | a8180b6 |
 | v2.0-preview | 20001c5 |
@@ -24,6 +25,14 @@ How we number versions:
 - **v0.x**: prototypes while we find the game.
 - **v1.x, v2.x…**: a new major version when the game changes in a big way (for example top-down to 3D).
 - **-preview**: an early look at a new direction, not finished.
+
+## v2.3-preview — a living day in the 3D city (10 Dec 2026)
+- **Day clock:** morning, work (weekdays) or afternoon (weekends), evening, night. The sun, sky and street lights change with the time; sleep at your PG to start the next day. Skipping work costs Career. Weekly payday on Saturdays, wallet in rupees.
+- **Mini-games:** bug squash at your TechNova desk (your workday), cricket nets and football with Rohan at the turf, and a chai rush at Raju's stall where you earn tips.
+- **Friends who remember:** hearts for Rohan, Meera and Raju; chat once a day; they drift if you ignore them; their lines change with your choices (MBA prep, night shift, relationship, beating Rohan at the nets).
+- **Surprises:** monsoon rain (Rohan moves to the chai stall, chai tastes better), Ganpati procession on weekends you can dance in, a stray dog you can adopt by feeding him (Bhidu follows you), the boss calling at 9:40 pm.
+- **Your answers come back:** 14 follow-up events days later (`data/consequences.json`), such as the phone EMI hitting your balance, the product-team probation review (needs Career 45), Papa's knee surgery (cashless if you insured your parents), the SIP dip, CAT mock results, Mummy's biodata call, a rent rise, a Germany onsite offer.
+- **Collect and unlock:** 7 Pune stamps, 12 achievements, a used bike from Sunny's (press B to ride, much faster), a room upgrade from shared to single, and a journal (Tab) with friends, stamps, your choices and achievements.
 
 ## v2.2-preview — questions asked in the city (9 Dec 2026)
 - No more long form before you play: "Start my life in Pune" asks only your name and look, then you step off the bus.
